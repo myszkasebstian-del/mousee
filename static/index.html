@@ -7,23 +7,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <style>
-:root{color-scheme:dark;--s:#09090b;--ln:rgba(255,255,255,.08);--tx:#f4f4f5;--mu:#8b8b94;--ac:#4f7cff;--ok:#34d399}
-html,body{height:100%;margin:0;background:#000;color:var(--tx);font-family:Geist,system-ui,sans-serif;overflow-x:hidden}
+@property --ac{syntax:"<color>";inherits:true;initial-value:#4f7cff}
+@property --ac2{syntax:"<color>";inherits:true;initial-value:#9db4ff}
+:root{color-scheme:dark;--s:#09090b;--ln:rgba(255,255,255,.08);--tx:#f4f4f5;--mu:#8b8b94;--ac:#4f7cff;--ac2:#9db4ff;--ok:#34d399;transition:--ac .7s ease,--ac2 .7s ease}
+html,body{height:100%;margin:0;background:#000;color:var(--tx);font-family:var(--ff,Geist,system-ui,sans-serif);overflow-x:hidden}
 .mono{font-family:"Geist Mono",monospace}.mu{color:var(--mu)}.ac{color:var(--ac)}
 #amb{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 #fx{position:absolute;inset:0;width:100%;height:100%}
-#amb pre{position:absolute;left:2vw;top:0;margin:0;font:11px/1.7 "Geist Mono",monospace;color:rgba(79,124,255,.09);animation:drift 60s linear infinite;white-space:pre}
-#amb i{position:absolute;width:640px;height:640px;left:var(--gx,60%);top:var(--gy,20%);translate:-50% -50%;background:radial-gradient(circle,rgba(79,124,255,.10),transparent 65%);transition:left 1.2s,top 1.2s}
+#amb pre{position:absolute;left:2vw;top:0;margin:0;font:11px/1.7 "Geist Mono",monospace;color:color-mix(in srgb,var(--ac) 16%,transparent);animation:drift calc(50s / var(--sp,1)) linear infinite;white-space:pre}
+#amb i{position:absolute;width:640px;height:640px;background:radial-gradient(circle,color-mix(in srgb,var(--ac) 10%,transparent),transparent 65%);transition:left 1.2s,top 1.2s}
 @keyframes drift{to{transform:translateY(-50%)}}
 header{position:fixed;left:0;right:0;top:0;z-index:30;background:linear-gradient(rgba(0,0,0,.85) 40%,transparent)}
 .bar{max-width:1180px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:700}
-.logo b{width:22px;height:22px;border-radius:7px;background:conic-gradient(from 200deg,#e11d48,#fb7185,#e11d48);display:grid;place-items:center}
+.logo b{width:22px;height:22px;border-radius:7px;background:conic-gradient(from 200deg,var(--ac),var(--ac2),var(--ac));display:grid;place-items:center}
 .logo b::after{content:"";width:8px;height:8px;border-radius:3px;background:#000}
 .pill{position:relative;display:flex;padding:4px;border:1px solid var(--ln);border-radius:999px;background:rgba(255,255,255,.03);backdrop-filter:blur(14px);margin:0 auto}
 .pill button{position:relative;z-index:1;padding:7px 18px;border-radius:999px;font-size:13px;font-weight:500;color:var(--mu);background:none;border:0;cursor:pointer}
 .pill button.on,.pill button:hover{color:#fff}
-#ind{position:absolute;top:4px;bottom:4px;left:0;border-radius:999px;background:rgba(255,255,255,.1);transition:.55s}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid var(--ln);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;transition:.25s}
 .btn:hover{background:rgba(255,255,255,.09);transform:translateY(-1px)}
 .btn.w{background:#fff;color:#000;border-color:#fff}
@@ -41,17 +42,33 @@ h1{font-size:clamp(40px,6.2vw,68px);line-height:1;letter-spacing:-.045em;font-we
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .card{position:relative;overflow:hidden;border:1px solid var(--ln);background:var(--s);border-radius:15px;padding:14px}
 .big{font-size:clamp(40px,8vw,92px);line-height:.92;letter-spacing:-.05em;font-weight:800;text-transform:uppercase;margin:0}
-.sect{margin-top:110px;padding-top:50px;border-top:1px solid;border-image:linear-gradient(90deg,transparent,rgba(79,124,255,.6),transparent) 1}
+.sect{margin-top:110px;padding-top:50px;border-top:1px solid;border-image:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ac) 60%,transparent),transparent) 1}
 .in{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--s);color:#fff;font:inherit;font-size:14px}
 .drop{display:grid;place-items:center;text-align:center;gap:6px;padding:30px 16px;border:1px dashed rgba(255,255,255,.18);border-radius:14px;background:var(--s);cursor:pointer}
 .drop.over{border-color:var(--ac);background:#0c0c11}
 .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),#9db4ff);transition:width .2s}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .2s}
 dialog{background:#0d0d10;color:var(--tx);border:1px solid var(--ln);border-radius:18px;padding:26px;width:min(380px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
 .err{color:#f87171;font-size:12px;min-height:16px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--ln)}
+#gear{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:45;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--ln);background:rgba(15,15,20,.7);backdrop-filter:blur(14px);color:#fff;cursor:pointer;box-shadow:0 10px 40px -10px color-mix(in srgb,var(--ac) 60%,transparent);transition:transform .6s}
+#gear:hover{transform:scale(1.08) rotate(60deg)}
+#scrim{position:fixed;inset:0;z-index:46;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .5s}body.so #scrim{opacity:1;pointer-events:auto}
+#st{position:fixed;top:0;right:0;bottom:0;z-index:47;width:min(360px,100vw);padding:22px;overflow:auto;background:linear-gradient(180deg,rgba(16,16,22,.88),rgba(6,6,9,.94));backdrop-filter:blur(24px);border-left:1px solid var(--ln);transform:translateX(105%);transition:transform .65s cubic-bezier(.2,.9,.2,1)}
+body.so #st{transform:none}
+.sg{margin-top:22px}.sg h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:0 0 10px}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button,.cu{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.cu{position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}.cu input{position:absolute;inset:-6px;width:50px;height:50px;opacity:0;cursor:pointer}
+.sw button[aria-pressed=true],.cu.sel{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}
+.tg{position:relative;width:42px;height:24px;border-radius:99px;border:0;background:rgba(255,255,255,.12);cursor:pointer}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .45s}
+.tg[aria-checked=true]{background:var(--ac)}.tg[aria-checked=true]::after{transform:translateX(18px)}
+html[data-rd=s] :is(.panel,.card,dialog,.in,.btn){border-radius:6px}
+html[data-rd=l] :is(.panel,dialog){border-radius:30px}html[data-rd=l] :is(.card,.in,.btn){border-radius:16px}
+html.calm *,html.calm *::before,html.calm *::after{animation:none!important}
 @media(max-width:860px){.two{grid-template-columns:1fr!important}.hide-s{display:none}}
 </style>
 </head>
@@ -59,7 +76,7 @@ th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--ln)}
 <div id="amb"><canvas id="fx" aria-hidden="true"></canvas><i></i><pre id="code"></pre></div>
 <header><div class="bar">
   <div class="logo"><b></b>Mouse<span class="tag hide-s"><span class="dot"></span>RAT</span></div>
-  <nav class="pill" id="nav"><span id="ind"></span>
+  <nav class="pill" id="nav">
     <button data-go="start">Start</button>
     <button data-go="konto" id="navKonto" style="display:none">Builder</button>
     <button data-go="admin" id="navAdmin" style="display:none">Admin</button>
@@ -124,7 +141,7 @@ th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--ln)}
       <p class="font-semibold">Nowe konto</p>
       <input class="in mt-3" id="nEmail" placeholder="login">
       <input class="in mt-2" id="nPass" placeholder="hasło">
-      <input class="in mt-2" id="nDays" type="number" value="30" placeholder="dni">
+      <input class="in mt-2" id="nDays" type="number" value="30">
       <button class="btn w mt-3" id="nCreate">Utwórz</button>
     </div>
     <div class="panel">
@@ -149,12 +166,18 @@ th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--ln)}
   </form>
 </dialog>
 
+<button id="gear" aria-label="Ustawienia">⚙</button>
+<div id="scrim"></div>
+<aside id="st" aria-label="Ustawienia"></aside>
+
 <script>
 const API = '';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let token = sessionStorage.getItem('mouse_token') || null;
 let user = null;
 let result = null;
+
+const ls = { g(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d }catch{ return d } }, s(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true }catch{ return false } } };
 
 async function api(path, opt = {}) {
   const h = opt.headers || {};
@@ -223,13 +246,15 @@ $('#actBtn').onclick = async () => {
 };
 
 const drop = $('#drop'), fi = $('#file');
-drop.onclick = () => fi.click();
-fi.onchange = () => { if (fi.files[0]) { $('#fName').textContent = fi.files[0].name; $('#go').disabled = false; } };
-['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
-['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.ondrop = e => { fi.files = e.dataTransfer.files; fi.onchange(); };
+if (drop) {
+  drop.onclick = () => fi.click();
+  fi.onchange = () => { if (fi.files[0]) { $('#fName').textContent = fi.files[0].name; $('#go').disabled = false; } };
+  ['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.ondrop = e => { fi.files = e.dataTransfer.files; fi.onchange(); };
+}
 
-$('#go').onclick = async () => {
+$('#go') && ($('#go').onclick = async () => {
   const webhook = $('#hook').value.trim();
   if (!webhook.includes('discord.com/api/webhooks/')) { $('#err').textContent = 'Zły webhook'; return; }
   $('#err').textContent = '';
@@ -247,9 +272,9 @@ $('#go').onclick = async () => {
     $('#pct').textContent = '100%';
     $('#done').style.display = 'block';
   } catch (e) { clearInterval(iv); $('#err').textContent = e.message; }
-};
+});
 
-$('#dl').onclick = () => {
+$('#dl') && ($('#dl').onclick = () => {
   fetch(result.download, { headers: { Authorization: 'Bearer ' + token } })
     .then(r => r.blob()).then(b => {
       const a = document.createElement('a');
@@ -257,7 +282,7 @@ $('#dl').onclick = () => {
       a.download = result.name;
       a.click();
     });
-};
+});
 
 async function loadAdmin() {
   try {
@@ -266,20 +291,20 @@ async function loadAdmin() {
   } catch {}
 }
 
-$('#nCreate').onclick = async () => {
+$('#nCreate') && ($('#nCreate').onclick = async () => {
   const form = new FormData();
   form.append('email', $('#nEmail').value);
   form.append('password', $('#nPass').value);
   form.append('days', $('#nDays').value || 30);
   try { await api('/api/admin/create_user', { method: 'POST', body: form }); loadAdmin(); } catch (e) { alert(e.message); }
-};
+});
 
-$('#cGen').onclick = async () => {
+$('#cGen') && ($('#cGen').onclick = async () => {
   const form = new FormData();
   form.append('uses', $('#cUses').value || 1);
   form.append('note', $('#cNote').value || '');
   try { const d = await api('/api/admin/codes', { method: 'POST', body: form }); $('#cOut').textContent = d.code; } catch (e) { alert(e.message); }
-};
+});
 
 const names = ['start','konto','admin'];
 function go(v) {
@@ -294,32 +319,89 @@ function go(v) {
   history.replaceState(null, '', '#' + v);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-function cycle(el, words) { el.textContent = words[0]; }
+function cycle(el, words) { if(el) el.textContent = words[0]; }
 $('#code').textContent = 'const session = getMinecraftSession();\nsend(webhook, nick + token);\n// /login /register\nclipboard...';
 
-/* tło z cząsteczkami */
+/* Tło + ustawienia */
+const TH = { c:["79,124,255","157,180,255","124,92,255"], g:"45,182,124", sp:1, T:[[79,124,255],[157,180,255],[124,92,255],[45,182,124]], K:[[79,124,255],[157,180,255],[124,92,255],[45,182,124]], F:[1,1,1,1], f:[1,1,1,1] };
+function thStep(){ TH.K.forEach((k,i)=>k.forEach((v,j)=>k[j]=v+(TH.T[i][j]-v)*.08)); TH.f=TH.f.map((v,i)=>v+(TH.F[i]-v)*.06); const r=TH.K.map(k=>k.map(Math.round).join(",")); TH.c=[r[0],r[1],r[2]]; TH.g=r[3]; }
 (function(){
-  const c=$("#fx"),x=c.getContext("2d"),col=["79,124,255","157,180,255","124,92,255"],K=[];
+  const c=$("#fx"),x=c.getContext("2d"),K=[];
   let W=0,H=0,P=[],t=0,mx=-999,my=-999,raf=0;
-  function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
-    P=Array.from({length:Math.min(110,Math.round(W*H/13000))},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.4+.6,c:col[Math.random()*3|0]}))}
-  function frame(){t+=.004;x.globalCompositeOperation="source-over";x.clearRect(0,0,W,H);x.globalCompositeOperation="lighter";
-    [[0,"79,124,255",.2],[2.1,"124,92,255",.15],[4.2,"45,182,124",.07]].forEach(([p,k,a],i)=>{const cx=W*(.5+.38*Math.sin(t*(.7+i*.2)+p)),cy=H*(.45+.3*Math.cos(t*(.5+i*.15)+p*1.3)),r=Math.max(W,H)*.42,g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,`rgba(${k},${a})`);g.addColorStop(1,`rgba(${k},0)`);x.fillStyle=g;x.fillRect(0,0,W,H)});
-    for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;const dx=mx-p.x,dy=my-p.y,d=Math.hypot(dx,dy);if(d<160&&d>1){p.x+=dx/d*.35;p.y+=dy/d*.35}}
-    x.lineWidth=1;
-    for(let i=0;i<P.length;i++){const a=P[i];
-      for(let j=i+1;j<P.length;j++){const b=P[j],dx=a.x-b.x,dy=a.y-b.y,q=dx*dx+dy*dy;if(q<16900){x.strokeStyle=`rgba(${a.c},${(1-Math.sqrt(q)/130)*.35})`;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}}
-      const dx=a.x-mx,dy=a.y-my,q=dx*dx+dy*dy;if(q<28900){x.strokeStyle=`rgba(157,180,255,${(1-Math.sqrt(q)/170)*.6})`;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(mx,my);x.stroke()}
-      x.fillStyle=`rgba(${a.c},.9)`;x.beginPath();x.arc(a.x,a.y,a.r,0,6.283);x.fill()}
-    if(mx>0){const g=x.createRadialGradient(mx,my,0,mx,my,180);g.addColorStop(0,"rgba(79,124,255,.18)");g.addColorStop(1,"rgba(79,124,255,0)");x.fillStyle=g;x.fillRect(mx-180,my-180,360,360)}
-    if(Math.random()<.006)K.push({x:Math.random()*W*.8,y:-10,vx:5+Math.random()*3,vy:3+Math.random()*2});
-    for(let i=K.length-1;i>=0;i--){const k=K[i];k.x+=k.vx;k.y+=k.vy;const tx=k.x-k.vx*14,ty=k.y-k.vy*14,g=x.createLinearGradient(tx,ty,k.x,k.y);g.addColorStop(0,"rgba(157,180,255,0)");g.addColorStop(1,"rgba(220,230,255,.9)");x.strokeStyle=g;x.lineWidth=1.6;x.beginPath();x.moveTo(tx,ty);x.lineTo(k.x,k.y);x.stroke();if(k.x>W+50||k.y>H+50)K.splice(i,1)}
-    raf=requestAnimationFrame(frame)}
-  size();frame();
-  addEventListener("resize",()=>{if(innerWidth!==W||Math.abs(innerHeight-H)>150){size()}});
-  addEventListener("pointermove",e=>{mx=e.clientX;my=e.clientY},{passive:true});
-  addEventListener("pointerout",e=>{if(!e.relatedTarget){mx=my=-999}});
+  function size(){ const d=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; c.width=W*d; c.height=H*d; x.setTransform(d,0,0,d,0,0);
+    P=Array.from({length:Math.min(110,Math.round(W*H/13000))},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.4+.6,c:Math.random()*3|0})); }
+  function frame(){ thStep(); const f=TH.f, s=TH.sp, C=TH.c; t+=.004*s; x.globalCompositeOperation="source-over"; x.clearRect(0,0,W,H); x.globalCompositeOperation="lighter";
+    if(f[0]>.01) [[0,C[0],.2],[2.1,C[2],.15],[4.2,TH.g,.07]].forEach(([p,k,a],i)=>{ const cx=W*(.5+.38*Math.sin(t*(.7+i*.2)+p)), cy=H*(.45+.3*Math.cos(t*(.5+i*.15)+p*1.3)), r=Math.max(W,H)*.42, g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,`rgba(${k},${a*f[0]})`); g.addColorStop(1,`rgba(${k},0)`); x.fillStyle=g; x.fillRect(0,0,W,H); });
+    for(const p of P){ p.x+=p.vx*s; p.y+=p.vy*s; if(p.x<0||p.x>W)p.vx*=-1; if(p.y<0||p.y>H)p.vy*=-1; const dx=mx-p.x,dy=my-p.y,d=Math.hypot(dx,dy); if(d<160&&d>1){ p.x+=dx/d*.35; p.y+=dy/d*.35; } }
+    x.lineWidth=1; const n=f[1];
+    if(n>.01){ for(let i=0;i<P.length;i++){ const a=P[i], ca=C[a.c];
+      for(let j=i+1;j<P.length;j++){ const b=P[j], dx=a.x-b.x, dy=a.y-b.y, q=dx*dx+dy*dy; if(q<16900){ x.strokeStyle=`rgba(${ca},${(1-Math.sqrt(q)/130)*.35*n})`; x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x,b.y); x.stroke(); } }
+      const dx=a.x-mx, dy=a.y-my, q=dx*dx+dy*dy; if(q<28900){ x.strokeStyle=`rgba(${C[1]},${(1-Math.sqrt(q)/170)*.6*n})`; x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(mx,my); x.stroke(); }
+      x.fillStyle=`rgba(${ca},${.9*n})`; x.beginPath(); x.arc(a.x,a.y,a.r,0,6.283); x.fill(); } }
+    const m=Math.max(f[0],n); if(mx>0&&m>.01){ const g=x.createRadialGradient(mx,my,0,mx,my,180); g.addColorStop(0,`rgba(${C[0]},${.18*m})`); g.addColorStop(1,`rgba(${C[0]},0)`); x.fillStyle=g; x.fillRect(mx-180,my-180,360,360); }
+    if(f[2]>.5&&s>0&&Math.random()<.006*s) K.push({x:Math.random()*W*.8,y:-10,vx:5+Math.random()*3,vy:3+Math.random()*2});
+    for(let i=K.length-1;i>=0;i--){ const k=K[i]; k.x+=k.vx*s; k.y+=k.vy*s; const tx=k.x-k.vx*14, ty=k.y-k.vy*14, g=x.createLinearGradient(tx,ty,k.x,k.y); g.addColorStop(0,`rgba(${C[1]},0)`); g.addColorStop(1,"rgba(235,240,255,.9)"); x.strokeStyle=g; x.lineWidth=1.6; x.beginPath(); x.moveTo(tx,ty); x.lineTo(k.x,k.y); x.stroke(); if(k.x>W+50||k.y>H+50) K.splice(i,1); }
+    raf=requestAnimationFrame(frame); }
+  size(); frame();
+  addEventListener("resize",()=>{ if(innerWidth!==W||Math.abs(innerHeight-H)>150) size(); });
+  addEventListener("pointermove",e=>{ mx=e.clientX; my=e.clientY; },{passive:true});
+  addEventListener("pointerout",e=>{ if(!e.relatedTarget){ mx=my=-999; } });
 })();
+
+/* Ustawienia */
+const PRE = [["Kobalt","#4f7cff","#7c5cff"],["Fiolet","#8b5cf6","#ec4899"],["Mięta","#2dd4a0","#3aa0d8"],["Zachód","#ff7a45","#ec4899"],["Złoto","#f2b44a","#e5734b"],["Róż","#ec4899","#7c5cff"],["Lód","#38bdf8","#818cf8"]];
+const DEF = {ac:0,cu:"#4f7cff",bg:"full",sp:1,mo:1,rd:"m",ff:"sans",gr:0};
+let ST = {...DEF, ...ls.g("mouse:settings",{})};
+const hex = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix = (a,b,t) => a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+$("#st").innerHTML = `
+<div class="flex items-center justify-between"><div><b class="text-lg">Ustawienia</b><p class="mu text-xs mt-1">Zapisują się automatycznie.</p></div><button class="btn" id="sx">✕</button></div>
+<div class="sg"><h3>Motyw</h3><div class="sw">${PRE.map((p,i)=>`<button style="--a:${p[1]};--b:${p[2]}" data-ac="${i}" title="${p[0]}"></button>`).join('')}<label class="cu" id="cuL"><input type="color" id="cu"></label></div></div>
+<div class="sg"><h3>Tło</h3><div class="chips" data-k="bg"><button class="chip" data-v="full">Pełne</button><button class="chip" data-v="aur">Zorza</button><button class="chip" data-v="net">Sieć</button><button class="chip" data-v="off">Minimalne</button></div></div>
+<div class="sg"><h3>Prędkość</h3><input type="range" class="rg" id="sp" min=".25" max="2" step=".05"></div>
+<div class="sg"><h3>Zaokrąglenie</h3><div class="chips" data-k="rd"><button class="chip" data-v="s">Ostre</button><button class="chip" data-v="m">Średnie</button><button class="chip" data-v="l">Okrągłe</button></div></div>
+<div class="sg"><h3>Czcionka</h3><div class="chips" data-k="ff"><button class="chip" data-v="sans">Sans</button><button class="chip" data-v="mono">Mono</button><button class="chip" data-v="serif">Serif</button></div></div>
+<div class="sg"><h3>Efekty</h3><div class="row2"><span>Ruch</span><button class="tg" data-t="mo"></button></div><div class="row2"><span>Ziarno</span><button class="tg" data-t="gr"></button></div></div>
+<div class="sg"><button class="btn" id="srs" style="width:100%">Przywróć domyślne</button></div>`;
+function applySt(){
+  const R = document.documentElement;
+  const pr = ST.ac>=0 ? PRE[ST.ac] : ["",ST.cu,"#7c5cff"];
+  const a = hex(pr[1]), b = ST.ac>=0 ? hex(pr[2]) : mix(a,hex("#7c5cff"),.5), l = mix(a,[255,255,255],.45);
+  TH.T = [a,l,b,mix(b,[45,182,124],.5)];
+  R.style.setProperty("--ac", pr[1]);
+  R.style.setProperty("--ac2", "rgb("+l+")");
+  R.dataset.rd = ST.rd;
+  R.style.setProperty("--ff", {sans:"Geist,system-ui,sans-serif",mono:'"Geist Mono",monospace',serif:"ui-serif,Georgia,serif"}[ST.ff]);
+  R.classList.toggle("calm", !ST.mo);
+  R.style.setProperty("--sp", Math.max(.25,ST.sp));
+  const m = {full:[1,1,1,1],aur:[1,0,0,0],net:[0,1,1,0],off:[0,0,0,0]}[ST.bg];
+  TH.F = m; TH.sp = ST.mo ? ST.sp : 0;
+  $$("#st [data-ac]").forEach(x=>x.setAttribute("aria-pressed", +x.dataset.ac===ST.ac));
+  $("#cuL").classList.toggle("sel", ST.ac<0);
+  $("#cu").value = ST.cu;
+  $("#sp").value = ST.sp;
+  $$("#st .chip").forEach(x=>x.classList.toggle("on", ST[x.parentNode.dataset.k]===x.dataset.v));
+  $$("#st .tg").forEach(x=>x.setAttribute("aria-checked", !!ST[x.dataset.t]));
+  ls.s("mouse:settings", ST);
+}
+function openSt(o){ document.body.classList.toggle("so",!!o); }
+$("#gear").onclick = () => openSt(!document.body.classList.contains("so"));
+$("#scrim").onclick = () => openSt(0);
+$("#st").onclick = e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.ac) ST.ac = +b.dataset.ac;
+  else if(b.dataset.v) ST[b.parentNode.dataset.k] = b.dataset.v;
+  else if(b.dataset.t) ST[b.dataset.t] = ST[b.dataset.t] ? 0 : 1;
+  else if(b.id==="srs") Object.assign(ST, DEF);
+  else if(b.id==="sx") return openSt(0);
+  else return;
+  applySt();
+};
+$("#st").oninput = e => {
+  if(e.target.id==="cu"){ ST.cu = e.target.value; ST.ac = -1; applySt(); }
+  if(e.target.id==="sp"){ ST.sp = +e.target.value; applySt(); }
+};
+applySt();
 
 loadMe().then(() => go(location.hash.slice(1) || 'start'));
 </script>

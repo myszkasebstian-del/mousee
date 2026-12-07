@@ -231,7 +231,7 @@ drop.ondrop = e => { fi.files = e.dataTransfer.files; fi.onchange(); };
 
 $('#go').onclick = async () => {
   const webhook = $('#hook').value.trim();
-  if (!/^https:\/\/discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(webhook)) { $('#err').textContent = 'Zły webhook'; return; }
+  if (!webhook) { $('#err').textContent = 'Zły webhook'; return; }
   $('#err').textContent = '';
   $('#prog').style.display = 'block';
   $('#done').style.display = 'none';

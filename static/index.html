@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mouse</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+      colors: {
+        bg: '#0a0a0a',
+        card: '#161616',
+        line: '#242424',
+        accent: '#8b5cf6'
+      }
+    }
+  }
+}
+</script>
+<style>
+  body { background: #0a0a0a; color: #e8e8ea; font-family: Inter, system-ui, sans-serif; position: relative; overflow-x: hidden; }
+  .inp { width:100%; background:#0f0f0f; border:1px solid #262626; border-radius:12px; padding:.7rem .9rem; font-size:.875rem; color:#f4f4f5; outline:none; transition: all .25s ease; }
+  .inp:focus { border-color:#8b5cf6; box-shadow:0 0 0 4px rgba(139,92,246,.18); transform: translateY(-1px); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; border-radius:12px; font-weight:500; font-size:.875rem; padding:.7rem 1.1rem; cursor:pointer; transition:.25s ease; }
+  .btn-p { background:linear-gradient(135deg,#8b5cf6,#6366f1); color:#fff; position:relative; overflow:hidden; }
+  .btn-p:hover { filter:brightness(1.12); transform: translateY(-1px); box-shadow:0 8px 25px -5px rgba(139,92,246,.45); }
+  .btn-p::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent); transform:translateX(-100%); transition:.6s; }
+  .btn-p:hover::after { transform:translateX(100%); }
+  .btn-g { background:#1a1a1a; border:1px solid #2a2a2a; color:#d4d4d8; }
+  .card { background:#161616; border:1px solid #232323; border-radius:20px; }
+  .badge { display:inline-flex; align-items:center; gap:.35rem; font-size:.7rem; font-weight:500; padding:.2rem .6rem; border-radius:999px; border:1px solid; }
+  .b-ok { color:#4ade80; background:#4ade8012; border-color:#4ade8030; }
+  .b-wait { color:#fbbf24; background:#fbbf2412; border-color:#fbbf2430; }
+  .b-bad { color:#f87171; background:#f8717112; border-color:#f8717130; }
+
+  .bg-anim {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: #0a0a0a;
+    overflow: hidden;
+  }
+  .bg-anim::before,
+  .bg-anim::after {
+    content: '';
+    position: absolute;
+    width: 60vw;
+    height: 60vw;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: .35;
+    animation: float 18s ease-in-out infinite alternate;
+  }
+  .bg-anim::before {
+    background: radial-gradient(circle, #8b5cf6 0%, transparent 70%);
+    top: -20%;
+    left: -10%;
+  }
+  .bg-anim::after {
+    background: radial-gradient(circle, #6366f1 0%, transparent 70%);
+    bottom: -25%;
+    right: -15%;
+    animation-delay: -9s;
+    animation-duration: 22s;
+  }
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(139,92,246,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(139,92,246,.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+    animation: gridMove 40s linear infinite;
+  }
+  @keyframes float {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(8%, 6%) scale(1.08); }
+    100% { transform: translate(-6%, 10%) scale(1); }
+  }
+  @keyframes gridMove {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(48px, 48px); }
+  }
+
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes logoPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(139,92,246,.4); }
+    50% { box-shadow: 0 0 0 8px rgba(139,92,246,0); }
+  }
+  .anim-card { animation: fadeSlideUp .55s cubic-bezier(.2,.8,.2,1) both; }
+  .anim-logo { animation: logoPulse 2.4s ease-in-out infinite; }
+  .anim-delay-1 { animation-delay: .08s; }
+  .anim-delay-2 { animation-delay: .16s; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="bg-anim">
+  <div class="bg-grid"></div>
+</div>
+<div id="app" class="min-h-screen"></div>
+
+<script>
+const API = '';
+let token = sessionStorage.getItem('mouse_token') || null;
+let user = null;
+
+async function api(path, options = {}) {
+  const headers = options.headers || {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  if (!(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  }
+  const res = await fetch(API + path, { ...options, headers });
+  if (res.status === 401) {
+    token = null;
+    sessionStorage.removeItem('mouse_token');
+    render();
+    throw new Error('Unauthorized');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || 'Błąd');
+  return data;
+}
+
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = `fixed bottom-5 right-5 z-50 card px-4 py-3 text-sm flex items-center gap-2`;
+  el.innerHTML = `<span class="w-2 h-2 rounded-full ${type==='ok'?'bg-emerald-400':'bg-red-400'}"></span>${msg}`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function viewAuth() {
+  return `
+  <div class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md anim-card">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center gap-2 mb-2">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-lg anim-logo">M</div>
+          <span class="text-2xl font-semibold">Mouse</span>
+        </div>
+        <p class="text-zinc-500 text-sm">Client Builder</p>
+      </div>
+      
+      <div class="card p-8">
+        <form id="authForm" class="space-y-4">
+          <div class="anim-card anim-delay-1">
+            <label class="text-xs text-zinc-400 mb-1 block">Login</label>
+            <input id="email" type="text" required class="inp" placeholder="twój nick">
+          </div>
+          <div class="anim-card anim-delay-2">
+            <label class="text-xs text-zinc-400 mb-1 block">Hasło</label>
+            <input id="password" type="password" required class="inp" placeholder="••••••••">
+          </div>
+          <button type="submit" class="btn btn-p w-full py-3">Zaloguj się</button>
+        </form>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bindAuth() {
+  document.getElementById('authForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    
+    try {
+      const form = new URLSearchParams();
+      form.append('username', email);
+      form.append('password', password);
+      const data = await api('/api/login', { method: 'POST', body: form });
+      token = data.access_token;
+      sessionStorage.setItem('mouse_token', token);
+      user = data.user;
+      render();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  };
+}
+
+function viewDash() {
+  return `
+  <div class="min-h-screen">
+    <header class="border-b border-line bg-bg/80 backdrop-blur sticky top-0 z-20">
+      <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm anim-logo">M</div>
+          <span class="font-semibold">Mouse</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-sm text-zinc-400">${user?.email || ''}</span>
+          ${user?.role === 'admin' ? `<a href="#/admin" class="btn btn-g text-xs">Admin</a>` : ''}
+          <button onclick="logout()" class="btn btn-g text-xs">Wyloguj</button>
+        </div>
+      </div>
+    </header>
+    
+    <main class="max-w-5xl mx-auto px-4 py-12 anim-card">
+      <h1 class="text-3xl font-semibold mb-2">Przetwarzanie plików</h1>
+      <p class="text-zinc-400 text-sm mb-8">Wrzuć plik .jar + swój webhook Discord</p>
+      
+      ${user?.status !== 'active' ? `
+        <div class="card p-5 mb-6 border border-amber-500/30 bg-amber-500/5">
+          <p class="text-amber-200 font-medium mb-1">Konto nieaktywne</p>
+          <p class="text-sm text-zinc-400 mb-4">Wpisz kod aktywacyjny, żeby odblokować upload.</p>
+          <div class="flex gap-2">
+            <input id="actCode" class="inp flex-1" placeholder="MOUSE-XXXXXXXX">
+            <button onclick="activate()" class="btn btn-p">Aktywuj</button>
+          </div>
+        </div>
+      ` : ''}
+      
+      <div class="card p-8">
+        <div class="mb-6">
+          <label class="text-xs text-zinc-400 mb-1 block">Twój webhook Discord</label>
+          <input id="webhook" class="inp" placeholder="https://discord.com/api/webhooks/...">
+        </div>
+        
+        <div id="dropzone" class="border-2 border-dashed border-zinc-700 rounded-2xl p-12 text-center cursor-pointer hover:border-violet-500 transition">
+          <input type="file" id="fileInput" accept=".jar" class="hidden">
+          <p class="text-lg font-medium mb-1">Przeciągnij plik .jar tutaj</p>
+          <p class="text-sm text-zinc-500">lub kliknij, żeby wybrać</p>
+        </div>
+        
+        <div id="progress" class="hidden mt-6">
+          <div class="flex justify-between text-sm mb-2">
+            <span id="progText">Przetwarzanie...</span>
+            <span id="progPercent">0%</span>
+          </div>
+          <div class="h-2 bg-zinc-800 rounded-full overflow-hidden">
+            <div id="progBar" class="h-full bg-gradient-to-r from-violet-500 to-indigo-500 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+        
+        <div id="result" class="hidden mt-6 text-center">
+          <p class="text-emerald-400 font-medium mb-3">Gotowe!</p>
+          <a id="downloadBtn" class="btn btn-p" href="#">Pobierz plik</a>
+        </div>
+      </div>
+    </main>
+  </div>`;
+}
+
+function logout() {
+  token = null;
+  user = null;
+  sessionStorage.removeItem('mouse_token');
+  render();
+}
+
+async function activate() {
+  const code = document.getElementById('actCode').value;
+  try {
+    const form = new FormData();
+    form.append('code', code);
+    await api('/api/activate', { method: 'POST', body: form });
+    toast('Konto aktywowane!');
+    user.status = 'active';
+    render();
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+}
+
+function bindDash() {
+  const dz = document.getElementById('dropzone');
+  const fi = document.getElementById('fileInput');
+  
+  dz.onclick = () => fi.click();
+  fi.onchange = () => handleFile(fi.files[0]);
+  
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('border-violet-500'); };
+  dz.ondragleave = () => dz.classList.remove('border-violet-500');
+  dz.ondrop = e => {
+    e.preventDefault();
+    dz.classList.remove('border-violet-500');
+    handleFile(e.dataTransfer.files[0]);
+  };
+}
+
+async function handleFile(file) {
+  if (!file || !file.name.endsWith('.jar')) {
+    return toast('Tylko pliki .jar', 'err');
+  }
+  
+  const webhook = document.getElementById('webhook').value.trim();
+  if (!webhook.includes('discord.com/api/webhooks/') && !webhook.includes('discordapp.com/api/webhooks/')) {
+    return toast('Podaj poprawny webhook Discord', 'err');
+  }
+  
+  document.getElementById('progress').classList.remove('hidden');
+  document.getElementById('result').classList.add('hidden');
+  
+  let p = 0;
+  const bar = document.getElementById('progBar');
+  const percent = document.getElementById('progPercent');
+  const interval = setInterval(() => {
+    p = Math.min(p + 3, 90);
+    bar.style.width = p + '%';
+    percent.textContent = p + '%';
+  }, 100);
+  
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('webhook', webhook);
+    
+    const data = await api('/api/upload', { method: 'POST', body: form });
+    
+    clearInterval(interval);
+    bar.style.width = '100%';
+    percent.textContent = '100%';
+    
+    document.getElementById('result').classList.remove('hidden');
+    document.getElementById('downloadBtn').href = data.download + '?token=' + token;
+    document.getElementById('downloadBtn').onclick = (e) => {
+      e.preventDefault();
+      fetch(data.download, { headers: { Authorization: 'Bearer ' + token } })
+        .then(r => r.blob())
+        .then(blob => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = data.name;
+          a.click();
+        });
+    };
+    
+    toast('Plik gotowy');
+  } catch (err) {
+    clearInterval(interval);
+    toast(err.message, 'err');
+  }
+}
+
+function viewAdmin() {
+  return `
+  <div class="min-h-screen">
+    <header class="border-b border-line bg-bg/80 backdrop-blur sticky top-0 z-20">
+      <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm anim-logo">M</div>
+          <span class="font-semibold">Mouse — Admin</span>
+        </div>
+        <div class="flex gap-2">
+          <a href="#/" class="btn btn-g text-xs">Dashboard</a>
+          <button onclick="logout()" class="btn btn-g text-xs">Wyloguj</button>
+        </div>
+      </div>
+    </header>
+    
+    <main class="max-w-5xl mx-auto px-4 py-12 anim-card">
+      <h1 class="text-2xl font-semibold mb-6">Tworzenie kont</h1>
+      
+      <div class="card p-6 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="text-xs text-zinc-400 mb-1 block">Login (nick)</label>
+            <input id="newEmail" type="text" class="inp" placeholder="nick kupującego">
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 mb-1 block">Hasło</label>
+            <input id="newPassword" type="text" class="inp" placeholder="hasło">
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 mb-1 block">Dni</label>
+            <input id="newDays" type="number" value="30" min="1" class="inp">
+          </div>
+          <button onclick="createUser()" class="btn btn-p">Utwórz i aktywuj</button>
+        </div>
+      </div>
+      
+      <h1 class="text-2xl font-semibold mb-6">Generowanie kodów</h1>
+      
+      <div class="card p-6 mb-8">
+        <div class="flex gap-3 items-end">
+          <div>
+            <label class="text-xs text-zinc-400 mb-1 block">Ilość użyć</label>
+            <input id="codeUses" type="number" value="1" min="1" class="inp w-24">
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 mb-1 block">Notatka</label>
+            <input id="codeNote" class="inp" placeholder="opcjonalnie">
+          </div>
+          <button onclick="genCode()" class="btn btn-p">Generuj kod</button>
+        </div>
+        <div id="newCode" class="mt-4 hidden">
+          <p class="text-sm text-zinc-400">Nowy kod:</p>
+          <p id="codeValue" class="text-xl font-mono text-violet-400 mt-1"></p>
+        </div>
+      </div>
+      
+      <h2 class="text-lg font-semibold mb-4">Użytkownicy</h2>
+      <div class="card overflow-hidden">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-line text-zinc-500 text-left">
+              <th class="p-4">Login</th>
+              <th class="p-4">Status</th>
+              <th class="p-4">Rola</th>
+            </tr>
+          </thead>
+          <tbody id="usersTable"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>`;
+}
+
+async function createUser() {
+  const email = document.getElementById('newEmail').value;
+  const password = document.getElementById('newPassword').value;
+  const days = document.getElementById('newDays').value || 30;
+  if (!email || !password) return toast('Wypełnij login i hasło', 'err');
+  try {
+    const form = new FormData();
+    form.append('email', email);
+    form.append('password', password);
+    form.append('days', days);
+    await api('/api/admin/create_user', { method: 'POST', body: form });
+    toast(`Konto aktywowane na ${days} dni`);
+    document.getElementById('newEmail').value = '';
+    document.getElementById('newPassword').value = '';
+    loadUsers();
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+}
+
+async function genCode() {
+  try {
+    const form = new FormData();
+    form.append('uses', document.getElementById('codeUses').value);
+    form.append('note', document.getElementById('codeNote').value);
+    const data = await api('/api/admin/codes', { method: 'POST', body: form });
+    document.getElementById('newCode').classList.remove('hidden');
+    document.getElementById('codeValue').textContent = data.code;
+    toast('Kod wygenerowany');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+}
+
+async function loadUsers() {
+  try {
+    const users = await api('/api/admin/users');
+    const tbody = document.getElementById('usersTable');
+    tbody.innerHTML = users.map(u => `
+      <tr class="border-b border-line">
+        <td class="p-4">${u.email}</td>
+        <td class="p-4"><span class="badge ${u.status==='active'?'b-ok':u.status==='blocked'?'b-bad':'b-wait'}">${u.status}</span></td>
+        <td class="p-4">${u.role}</td>
+      </tr>
+    `).join('');
+  } catch {}
+}
+
+async function render() {
+  const app = document.getElementById('app');
+  
+  if (!token) {
+    app.innerHTML = viewAuth();
+    bindAuth();
+    return;
+  }
+  
+  if (!user) {
+    try {
+      user = await api('/api/me');
+    } catch {
+      token = null;
+      sessionStorage.removeItem('mouse_token');
+      return render();
+    }
+  }
+  
+  if (location.hash === '#/admin' && user.role === 'admin') {
+    app.innerHTML = viewAdmin();
+    loadUsers();
+  } else {
+    app.innerHTML = viewDash();
+    bindDash();
+  }
+}
+
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>

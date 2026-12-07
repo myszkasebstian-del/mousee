@@ -68,7 +68,7 @@ def wrap_jar(original_jar: Path, webhook: str, output_jar: Path):
 
         result = subprocess.run([
             "java", "-cp", classpath,
-            "BytecodeInjector",
+            "Injector",
             str(target_class),
             str(patched),
             method_name,

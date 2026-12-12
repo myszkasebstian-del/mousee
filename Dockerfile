@@ -6,8 +6,8 @@ WORKDIR /app
 
 COPY . .
 
-RUN javac --release 17 utils/BytecodeInjector.java -cp "asm-9.7.jar:asm-tree-9.7.jar" && \
-    mv BytecodeInjector*.class utils/ || true
+RUN javac --release 17 -cp "asm-9.7.jar:asm-tree-9.7.jar" utils/BytecodeInjector.java && \
+    mv BytecodeInjector*.class utils/
 
 RUN pip install --no-cache-dir -r requirements.txt
 

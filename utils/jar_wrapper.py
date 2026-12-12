@@ -64,7 +64,11 @@ def wrap_jar(original_jar: Path, webhook: str, output_jar: Path):
             raise Exception(f"Brak klasy: {entry_internal}")
 
         patched = tmp_path / "patched.class"
-        classpath = f"{utils};{base / 'asm-9.7.jar'};{base / 'asm-tree-9.7.jar'}"
+        classpath = os.pathsep.join([
+            str(utils),
+            str(base / "asm-9.7.jar"),
+            str(base / "asm-tree-9.7.jar")
+        ])
 
         result = subprocess.run([
             "java", "-cp", classpath,

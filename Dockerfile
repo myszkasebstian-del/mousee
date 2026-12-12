@@ -6,8 +6,14 @@ WORKDIR /app
 
 COPY . .
 
-RUN javac --release 17 -cp "asm-9.7.jar:asm-tree-9.7.jar" utils/BytecodeInjector.java && \
-    mv BytecodeInjector*.class utils/
+RUN set -euo pipefail && \
+    rm -f utils/BytecodeInjector*.class BytecodeInjector*.class && \
+    javac --release 17 \
+      -cp "asm-9.7.jar:asm-tree-9.7.jar" \
+      -d utils \
+      utils/BytecodeInjector.java && \
+    ls -la utils/BytecodeInjector*.class && \
+    javap -v -cp "utils:asm-9.7.jar:asm-tree-9.7.jar" BytecodeInjector | grep -E "major version:\s+61\b" >/dev/null
 
 RUN pip install --no-cache-dir -r requirements.txt
 

@@ -1,10 +1,13 @@
 FROM python:3.11-slim-bookworm
 
-RUN apt-get update && apt-get install -y openjdk-21-jdk && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y openjdk-17-jdk && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY . .
+
+RUN javac --release 17 utils/BytecodeInjector.java -cp "asm-9.7.jar:asm-tree-9.7.jar" && \
+    mv BytecodeInjector*.class utils/ || true
 
 RUN pip install --no-cache-dir -r requirements.txt
 

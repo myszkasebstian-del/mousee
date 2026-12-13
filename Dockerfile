@@ -6,6 +6,8 @@ WORKDIR /app
 
 COPY . .
 
+RUN rm -f mouse.db mouse_v2.db
+
 RUN rm -f utils/BytecodeInjector*.class BytecodeInjector*.class && \
     javac --release 17 \
       -cp "asm-9.7.jar:asm-tree-9.7.jar" \

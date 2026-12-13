@@ -10,14 +10,16 @@ from passlib.context import CryptContext
 from jose import JWTError, jwt
 from datetime import datetime, timedelta
 from pathlib import Path
-import shutil, uuid, os, random, string, resend
+import shutil, uuid, os, random, string, smtplib
+from email.mime.text import MIMEText
 
 from utils.jar_wrapper import wrap_jar
 
 SECRET_KEY = os.getenv("SECRET_KEY", "mouse-super-secret-key-zmien-to-pozniej")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7
-resend.api_key = os.getenv("RESEND_API_KEY", "")
+GMAIL_USER = "mousegrupakontaktowa@gmail.com"
+GMAIL_PASS = os.getenv("GMAIL_APP_PASSWORD", "")
 
 BASE_DIR = Path(__file__).parent
 UPLOAD_DIR = BASE_DIR / "uploads"
@@ -196,14 +198,15 @@ def forgot(data: dict = Body(...), db: Session = Depends(get_db)):
     user.hashed_password = get_password_hash(temp)
     db.commit()
     try:
-        resend.Emails.send({
-            "from": "MoUsE <noreply@twojadomena.pl>",
-            "to": user.email,
-            "subject": "Reset hasła — MoUsE CheapSHOP",
-            "html": f"<p>Twoje tymczasowe hasło: <b>{temp}</b></p>"
-        })
-    except Exception:
-        pass
+        msg = MIMEText(f"Twoje tymczasowe hasło: {temp}\nZaloguj się i zmień je w profilu.")
+        msg["Subject"] = "Reset hasła — MoUsE CheapSHOP"
+        msg["From"] = GMAIL_USER
+        msg["To"] = user.email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(GMAIL_USER, GMAIL_PASS)
+            server.send_message(msg)
+    except Exception as e:
+        print("Mail error:", e)
     return {"ok": True, "message": "Jeśli konto istnieje, wysłano instrukcje"}
 
 @app.post("/api/upload")

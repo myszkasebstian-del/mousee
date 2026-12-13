@@ -1,7 +1,7 @@
 # main.py
 # language: python, file: main.py, runtime: FastAPI + uvicorn + SQLite, target: Mouse CheapSHOP backend
 
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status, Query
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status, Query, Body
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -30,7 +30,7 @@ OUTPUT_DIR = BASE_DIR / "outputs"
 UPLOAD_DIR.mkdir(exist_ok=True)
 OUTPUT_DIR.mkdir(exist_ok=True)
 
-engine = create_engine("sqlite:///./mouse.db", connect_args={"check_same_thread": False})
+engine = create_engine("sqlite:///./mouse_v2.db", connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
@@ -150,11 +150,16 @@ def create_admin():
 create_admin()
 
 @app.post("/api/register")
-def register(nick: str = Form(...), password: str = Form(...), email: str = Form(None), ref: str = Form(None), db: Session = Depends(get_db)):
-    nick = nick.strip()
+def register(nick: str = Form(None), password: str = Form(None), email: str = Form(None), ref: str = Form(None), data: dict = Body(None), db: Session = Depends(get_db)):
+    if data:
+        nick = data.get("nick") or nick
+        password = data.get("password") or password
+        email = data.get("email") or email
+        ref = data.get("ref") or ref
+    nick = (nick or "").strip()
     if len(nick) < 3:
         raise HTTPException(400, "Nick musi mieć co najmniej 3 znaki")
-    if len(password) < 6:
+    if len(password or "") < 6:
         raise HTTPException(400, "Hasło musi mieć co najmniej 6 znaków")
     if db.query(User).filter(User.nick == nick).first():
         raise HTTPException(409, "Ten nick jest już zajęty")
@@ -165,9 +170,12 @@ def register(nick: str = Form(...), password: str = Form(...), email: str = Form
     return {"ok": True, "nick": nick, "message": "Konto utworzone, oczekuje na aktywację"}
 
 @app.post("/api/login")
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.nick == form_data.username).first()
-    if not user or not verify_password(form_data.password, user.hashed_password):
+def login(nick: str = Form(None), password: str = Form(None), data: dict = Body(None), db: Session = Depends(get_db)):
+    if data:
+        nick = data.get("nick") or data.get("username") or nick
+        password = data.get("password") or password
+    user = db.query(User).filter(User.nick == nick).first()
+    if not user or not verify_password(password, user.hashed_password):
         raise HTTPException(401, "Nieprawidłowy nick lub hasło")
     if user.status != "active":
         raise HTTPException(403, "Konto nie jest aktywne")
@@ -182,13 +190,16 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     }
 
 @app.post("/api/activate")
-def activate(nick: str = Form(...), code: str = Form(...), db: Session = Depends(get_db)):
+def activate(nick: str = Form(None), code: str = Form(None), data: dict = Body(None), db: Session = Depends(get_db)):
+    if data:
+        nick = data.get("nick") or nick
+        code = data.get("code") or code
     user = db.query(User).filter(User.nick == nick).first()
     if not user:
         raise HTTPException(404, "Nie znaleziono użytkownika")
     if user.status == "active":
         return {"ok": True, "message": "Konto już aktywne"}
-    if not user.activation_code or user.activation_code != code.upper().strip():
+    if not user.activation_code or user.activation_code != (code or "").upper().strip():
         raise HTTPException(400, "Nieprawidłowy kod")
     user.status = "active"
     user.activation_code = None
@@ -196,18 +207,20 @@ def activate(nick: str = Form(...), code: str = Form(...), db: Session = Depends
     return {"ok": True, "message": "Konto aktywowane"}
 
 @app.post("/api/change-password")
-def change_password(currentPassword: str = Form(...), newPassword: str = Form(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def change_password(currentPassword: str = Form(None), newPassword: str = Form(None), data: dict = Body(None), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if data:
+        currentPassword = data.get("currentPassword") or currentPassword
+        newPassword = data.get("newPassword") or newPassword
     if not verify_password(currentPassword, user.hashed_password):
         raise HTTPException(400, "Aktualne hasło nieprawidłowe")
-    if len(newPassword) < 6:
+    if len(newPassword or "") < 6:
         raise HTTPException(400, "Nowe hasło za krótkie")
     user.hashed_password = get_password_hash(newPassword)
     db.commit()
     return {"ok": True, "message": "Hasło zmienione"}
 
 @app.post("/api/forgot")
-def forgot(nick: str = Form(...), db: Session = Depends(get_db)):
-    # Placeholder — prawdziwy reset mailem wymaga konfiguracji SMTP
+def forgot(nick: str = Form(None), data: dict = Body(None), db: Session = Depends(get_db)):
     return {"ok": True, "message": "Jeśli konto istnieje, wysłano instrukcje (placeholder)"}
 
 @app.post("/api/upload")
@@ -276,7 +289,9 @@ def search_users(q: str = Query(...), db: Session = Depends(get_db)):
     return {"ok": True, "users": [{"nick": u.nick, "xp": u.xp} for u in users]}
 
 @app.post("/api/friends/add")
-def add_friend(nick: str = Form(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def add_friend(nick: str = Form(None), data: dict = Body(None), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if data:
+        nick = data.get("nick") or nick
     if nick == user.nick:
         raise HTTPException(400, "Nie możesz dodać siebie")
     existing = db.query(Friend).filter(Friend.user_id == user.id, Friend.friend_nick == nick).first()
@@ -288,7 +303,9 @@ def add_friend(nick: str = Form(...), user: User = Depends(get_current_user), db
     return {"ok": True, "status": "pending"}
 
 @app.post("/api/friends/remove")
-def remove_friend(nick: str = Form(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def remove_friend(nick: str = Form(None), data: dict = Body(None), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if data:
+        nick = data.get("nick") or nick
     db.query(Friend).filter(Friend.user_id == user.id, Friend.friend_nick == nick).delete()
     db.commit()
     return {"ok": True}
@@ -309,7 +326,9 @@ def admin_users(_: User = Depends(require_admin), db: Session = Depends(get_db))
     ]}
 
 @app.post("/api/admin/activate")
-def admin_activate(userId: int = Form(...), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def admin_activate(userId: int = Form(None), data: dict = Body(None), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if data:
+        userId = data.get("userId") or userId
     user = db.query(User).filter(User.id == userId).first()
     if not user:
         raise HTTPException(404, "Nie znaleziono")
@@ -320,7 +339,9 @@ def admin_activate(userId: int = Form(...), admin: User = Depends(require_admin)
     return {"ok": True, "message": f"Konto {user.nick} aktywowane"}
 
 @app.post("/api/admin/generate-code")
-def admin_generate_code(userId: int = Form(...), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def admin_generate_code(userId: int = Form(None), data: dict = Body(None), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if data:
+        userId = data.get("userId") or userId
     user = db.query(User).filter(User.id == userId).first()
     if not user:
         raise HTTPException(404, "Nie znaleziono")
@@ -331,7 +352,10 @@ def admin_generate_code(userId: int = Form(...), admin: User = Depends(require_a
     return {"ok": True, "code": code, "nick": user.nick}
 
 @app.post("/api/admin/expiry")
-def admin_set_expiry(userId: int = Form(...), expiresAt: str = Form(None), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def admin_set_expiry(userId: int = Form(None), expiresAt: str = Form(None), data: dict = Body(None), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if data:
+        userId = data.get("userId") or userId
+        expiresAt = data.get("expiresAt") or expiresAt
     user = db.query(User).filter(User.id == userId).first()
     if not user:
         raise HTTPException(404, "Nie znaleziono")
@@ -341,7 +365,12 @@ def admin_set_expiry(userId: int = Form(...), expiresAt: str = Form(None), admin
     return {"ok": True, "message": "Data wygaśnięcia zaktualizowana"}
 
 @app.post("/api/admin/grant-service")
-def admin_grant_service(userId: int = Form(...), service: str = Form("gui_builder"), days: int = Form(None), expiresAt: str = Form(None), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def admin_grant_service(userId: int = Form(None), service: str = Form("gui_builder"), days: int = Form(None), expiresAt: str = Form(None), data: dict = Body(None), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if data:
+        userId = data.get("userId") or userId
+        service = data.get("service") or service
+        days = data.get("days") or days
+        expiresAt = data.get("expiresAt") or expiresAt
     user = db.query(User).filter(User.id == userId).first()
     if not user:
         raise HTTPException(404, "Nie znaleziono")
@@ -349,7 +378,7 @@ def admin_grant_service(userId: int = Form(...), service: str = Form("gui_builde
     if expiresAt:
         exp = datetime.fromisoformat(expiresAt)
     elif days:
-        exp = datetime.utcnow() + timedelta(days=days)
+        exp = datetime.utcnow() + timedelta(days=int(days))
     access = db.query(ServiceAccess).filter(ServiceAccess.user_id == userId, ServiceAccess.service == service).first()
     if not access:
         access = ServiceAccess(user_id=userId, service=service, expires_at=exp)
@@ -366,7 +395,9 @@ def admin_log(_: User = Depends(require_admin), db: Session = Depends(get_db)):
     return {"ok": True, "logs": [{"admin": l.admin_nick, "action": l.action, "target": l.target, "created": l.created_at.isoformat()} for l in logs]}
 
 @app.post("/api/admin/reset")
-def admin_reset(userId: int = Form(...), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def admin_reset(userId: int = Form(None), data: dict = Body(None), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if data:
+        userId = data.get("userId") or userId
     user = db.query(User).filter(User.id == userId).first()
     if not user:
         raise HTTPException(404, "Nie znaleziono")

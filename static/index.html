@@ -1,498 +1,1038 @@
 <!DOCTYPE html>
-<html lang="pl" class="dark">
+<html lang="pl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mouse</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>MoUsE CheapSHOP</title>
+<meta name="description" content="Tanie, szybkie narzędzia dla serwerów Minecraft w jednym miejscu. GUI Builder i więcej.">
+<meta name="theme-color" content="#07060d">
+<!-- Open Graph / Twitter (og:image najlepiej podmienić na pełny, bezwzględny URL do obrazka 1200x630) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MoUsE CheapSHOP">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content="MoUsE CheapSHOP — tanie narzędzia dla serwerów Minecraft">
+<meta property="og:description" content="GUI Builder i inne narzędzia w jednym miejscu. Załóż konto i zacznij w minutę.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MoUsE CheapSHOP">
+<meta name="twitter:description" content="Tanie, szybkie narzędzia dla serwerów Minecraft.">
+<meta name="twitter:image" content="/og.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='900' font-size='38' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-      colors: {
-        bg: '#0a0a0a',
-        card: '#161616',
-        line: '#242424',
-        accent: '#8b5cf6'
-      }
-    }
-  }
-}
-</script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}}</script>
 <style>
-  body { background: #0a0a0a; color: #e8e8ea; font-family: Inter, system-ui, sans-serif; position: relative; overflow-x: hidden; }
-  .inp { width:100%; background:#0f0f0f; border:1px solid #262626; border-radius:12px; padding:.7rem .9rem; font-size:.875rem; color:#f4f4f5; outline:none; transition: all .25s ease; }
-  .inp:focus { border-color:#8b5cf6; box-shadow:0 0 0 4px rgba(139,92,246,.18); transform: translateY(-1px); }
-  .btn { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; border-radius:12px; font-weight:500; font-size:.875rem; padding:.7rem 1.1rem; cursor:pointer; transition:.25s ease; }
-  .btn-p { background:linear-gradient(135deg,#8b5cf6,#6366f1); color:#fff; position:relative; overflow:hidden; }
-  .btn-p:hover { filter:brightness(1.12); transform: translateY(-1px); box-shadow:0 8px 25px -5px rgba(139,92,246,.45); }
-  .btn-p::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent); transform:translateX(-100%); transition:.6s; }
-  .btn-p:hover::after { transform:translateX(100%); }
-  .btn-g { background:#1a1a1a; border:1px solid #2a2a2a; color:#d4d4d8; }
-  .card { background:#161616; border:1px solid #232323; border-radius:20px; }
-  .badge { display:inline-flex; align-items:center; gap:.35rem; font-size:.7rem; font-weight:500; padding:.2rem .6rem; border-radius:999px; border:1px solid; }
-  .b-ok { color:#4ade80; background:#4ade8012; border-color:#4ade8030; }
-  .b-wait { color:#fbbf24; background:#fbbf2412; border-color:#fbbf2430; }
-  .b-bad { color:#f87171; background:#f8717112; border-color:#f8717130; }
+:root{--a:139 92 246;--b:99 102 241;--c:196 181 253;--glow:.6;--sp:1}
+body{font-family:Inter,system-ui,sans-serif;background:#07060d;color:#e8e6f5;overflow-x:hidden;min-height:100vh}
+/* ---------- tła ---------- */
+#bg{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#07060d}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:drift calc(24s/var(--sp)) ease-in-out infinite alternate}
+.b1{width:50vw;height:50vw;left:-10vw;top:-15vw;background:rgb(var(--a))}
+.b2{width:45vw;height:45vw;right:-12vw;top:10vh;background:rgb(var(--b));animation-delay:-8s}
+.b3{width:40vw;height:40vw;left:30vw;bottom:-22vw;background:rgb(var(--c));opacity:.28;animation-delay:-15s}
+@keyframes drift{to{transform:translate(8vw,6vh) scale(1.25)}}
+.gridbg{display:none;position:absolute;left:-50%;right:-50%;bottom:0;height:70%;background:linear-gradient(rgb(var(--a)/.4) 1px,transparent 1px),linear-gradient(90deg,rgb(var(--a)/.4) 1px,transparent 1px);background-size:60px 60px;transform:perspective(400px) rotateX(62deg);transform-origin:bottom;animation:gm calc(3s/var(--sp)) linear infinite;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%)}
+@keyframes gm{to{background-position:0 60px}}
+.dotsbg{display:none;position:absolute;inset:0;background:radial-gradient(rgb(var(--b)/.45) 1px,transparent 1.3px) 0 0/24px 24px}
+#cv{display:none;position:absolute;inset:0;width:100%;height:100%}
+body[data-bg=grid] .gridbg,body[data-bg=dots] .dotsbg,body[data-bg=stars] #cv,body[data-bg=net] #cv{display:block}
+body[data-bg=void] .blob,body[data-bg=dots] .blob{display:none}
+body[data-bg=grid] .blob,body[data-bg=stars] .blob,body[data-bg=net] .blob{opacity:.25}
+#grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+body.grain #grain{opacity:.09}
+#spot{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,30%),rgb(var(--a)/.16),transparent 70%)}
+body.spot #spot{opacity:1}
+/* ---------- elementy ---------- */
+.card{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(18px);border-radius:22px}
+.glow{box-shadow:0 0 calc(40px*var(--glow)) rgb(var(--a)/calc(.4*var(--glow)))}
+.inp{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:.8rem 1rem;outline:none;transition:.25s;color:#fff}
+.inp:focus{border-color:rgb(var(--a));box-shadow:0 0 0 4px rgb(var(--a)/.18)}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font-weight:600;border-radius:12px;padding:.75rem 1.3rem;transition:transform .2s,box-shadow .3s,filter .3s;background:linear-gradient(135deg,rgb(var(--a)),rgb(var(--b)));color:#fff;box-shadow:0 8px 30px -8px rgb(var(--a)/calc(.9*var(--glow)))}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s}
+.btn:hover::after{transform:translateX(120%)}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}.btn:active{transform:scale(.96)}.btn:disabled{opacity:.45;pointer-events:none}
+.ghost{background:rgba(255,255,255,.06);box-shadow:none;border:1px solid rgba(255,255,255,.1)}.ghost:hover{background:rgba(255,255,255,.12)}
+.pill{font-size:.7rem;padding:.2rem .65rem;border-radius:99px;font-weight:600;white-space:nowrap}
+@keyframes rise{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(14px)}to{opacity:1;transform:none}}
+@keyframes shine{to{background-position:200% 0}}
+@keyframes float{50%{transform:translateY(-8px)}}
+.rise{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+/* ---------- tytuł ---------- */
+.ch{display:inline-block;color:rgb(var(--c));color:color-mix(in srgb,rgb(var(--c)) calc(var(--i)*6.5%),rgb(var(--a)));text-shadow:0 0 calc(44px*var(--glow)) rgb(var(--a)/.95),0 0 calc(14px*var(--glow)) rgb(var(--b)/.75);animation:chIn .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*55ms)}
+@keyframes chIn{from{opacity:0;transform:translateY(46px) rotateX(-70deg);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes wave{50%{transform:translateY(-7px)}}
+body.wave .ch{animation:chIn .9s cubic-bezier(.2,.8,.2,1) both,wave calc(4.5s/var(--sp)) ease-in-out infinite;animation-delay:calc(var(--i)*55ms),calc(1.4s + var(--i)*140ms)}
+/* ---------- kafelki ---------- */
+.tile{position:relative;text-align:left;border-radius:22px;padding:1.5rem;min-height:230px;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(16px);transition:transform .25s ease,border-color .3s,box-shadow .35s;overflow:hidden;will-change:transform}
+.tile::before{content:'';position:absolute;inset:0;background:radial-gradient(280px circle at var(--px,50%) var(--py,0%),rgb(var(--a)/.25),transparent 60%);opacity:0;transition:opacity .3s;pointer-events:none}
+.tile:not(.soon):hover{border-color:rgb(var(--a)/.65);box-shadow:0 24px 70px -22px rgb(var(--a)/calc(1*var(--glow)))}
+.tile:not(.soon):hover::before{opacity:1}
+.tile.soon{border-style:dashed;opacity:.55;cursor:default}
+.ico{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgb(var(--a)/.3),rgb(var(--b)/.12));border:1px solid rgb(var(--a)/.4);color:rgb(var(--c))}
+.sk{height:8px;border-radius:99px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.14),rgba(255,255,255,.04));background-size:200% 100%;animation:shine calc(2.4s/var(--sp)) linear infinite}
+/* ---------- modale/panel ---------- */
+.ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(3,2,10,.65);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .3s}
+.ov.on{opacity:1;pointer-events:auto}.ov.on>.card{animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.ov.br{align-items:flex-end;justify-content:flex-end;padding:0 1.25rem 5.5rem;background:rgba(3,2,10,.35)}
+.gear-top{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#cbd5e1;transition:.3s;flex:none}
+.gear-top:hover{background:rgb(var(--a)/.2);border-color:rgb(var(--a)/.6);color:#fff;transform:rotate(60deg)}
+.chip{padding:.6rem .3rem;border-radius:12px;border:2px solid transparent;font-size:.72rem;text-align:center;cursor:pointer;transition:.25s;background:rgba(255,255,255,.05);color:#d4d4d8}
+.chip:hover{transform:translateY(-2px)}.chip.sel{border-color:#fff;color:#fff}
+.sw{height:38px;border-radius:10px;margin-bottom:.35rem}
+.tg{appearance:none;width:42px;height:24px;border-radius:99px;background:rgba(255,255,255,.14);position:relative;transition:.25s;cursor:pointer;flex:none}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.25s}
+.tg:checked{background:rgb(var(--a))}.tg:checked::after{transform:translateX(18px)}
+input[type=range]{accent-color:rgb(var(--a));width:100%}
+.drop{border:2px dashed rgba(255,255,255,.15);transition:.3s;border-radius:18px}
+.drop.over,.drop:hover{border-color:rgb(var(--a));background:rgb(var(--a)/.08);transform:scale(1.01)}
+.bar{background:linear-gradient(90deg,rgb(var(--b)),rgb(var(--a)),rgb(var(--c)));background-size:200% 100%;animation:shine 1.6s linear infinite;transition:width .25s}
+.tab{transition:.25s}
+#toasts{position:fixed;bottom:1.25rem;left:1.25rem;z-index:99;display:flex;flex-direction:column;gap:.5rem}
+body.ck #toasts{bottom:8.5rem}
+.toast{animation:pop .3s both;padding:.8rem 1.1rem;border-radius:12px;background:#15122b;border:1px solid rgba(255,255,255,.1);font-size:.875rem}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}
+body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!important;transition-duration:.01ms!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
 
-  .bg-anim {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: #0a0a0a;
-    overflow: hidden;
-  }
-  .bg-anim::before,
-  .bg-anim::after {
-    content: '';
-    position: absolute;
-    width: 60vw;
-    height: 60vw;
-    border-radius: 50%;
-    filter: blur(120px);
-    opacity: .35;
-    animation: float 18s ease-in-out infinite alternate;
-  }
-  .bg-anim::before {
-    background: radial-gradient(circle, #8b5cf6 0%, transparent 70%);
-    top: -20%;
-    left: -10%;
-  }
-  .bg-anim::after {
-    background: radial-gradient(circle, #6366f1 0%, transparent 70%);
-    bottom: -25%;
-    right: -15%;
-    animation-delay: -9s;
-    animation-duration: 22s;
-  }
-  .bg-grid {
-    position: absolute;
-    inset: 0;
-    background-image: 
-      linear-gradient(rgba(139,92,246,.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(139,92,246,.06) 1px, transparent 1px);
-    background-size: 48px 48px;
-    animation: gridMove 40s linear infinite;
-  }
-  @keyframes float {
-    0% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(8%, 6%) scale(1.08); }
-    100% { transform: translate(-6%, 10%) scale(1); }
-  }
-  @keyframes gridMove {
-    0% { transform: translate(0, 0); }
-    100% { transform: translate(48px, 48px); }
-  }
+/* ---------- gry / profil ---------- */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes aura{50%{box-shadow:0 0 26px 6px var(--au)}}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
+@keyframes lvl{0%{transform:translate(-50%,-30px) scale(.6);opacity:0}12%,80%{transform:translate(-50%,0) scale(1);opacity:1}100%{transform:translate(-50%,-20px);opacity:0}}
+.gbtn{display:flex;align-items:center;gap:.4rem;padding:.5rem .7rem;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);font-size:.8rem;font-weight:600;transition:.25s}
+.gbtn:hover{transform:translateY(-2px);background:rgb(var(--a)/.18);border-color:rgb(var(--a)/.6);box-shadow:0 8px 24px -10px rgb(var(--a)/calc(1*var(--glow)))}
+.avw{position:relative;width:var(--s,40px);height:var(--s,40px);border-radius:50%;flex:none;--au:transparent}
+.avw::before{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16)}
+.avw .in{position:absolute;inset:3px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:linear-gradient(135deg,rgb(var(--a)),rgb(var(--b)));font-size:calc(var(--s,40px)*.42)}
+.avw .in img{width:100%;height:100%;object-fit:cover}
+.avw .bd{position:absolute;right:-5px;bottom:-5px;font-size:calc(var(--s,40px)*.34);line-height:1;background:#0d0b1c;border-radius:50%;padding:3px;border:1px solid rgba(255,255,255,.18)}
+.f-gold::before{background:linear-gradient(135deg,#fde047,#f59e0b,#fde047)}
+.f-neon::before{background:conic-gradient(#22d3ee,#d946ef,#22d3ee);animation:spin 3s linear infinite}
+.f-fire::before{background:conic-gradient(#ef4444,#f59e0b,#fde047,#ef4444);animation:spin 1.6s linear infinite}
+.f-ice::before{background:conic-gradient(#e0f2fe,#38bdf8,#e0f2fe);animation:spin 4s linear infinite}
+.f-rgb::before{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);animation:spin 2s linear infinite}
+.f-xmas::before{background:conic-gradient(#ef4444,#22c55e,#facc15,#22c55e,#ef4444);animation:spin 3s linear infinite}
+.au-v{--au:rgb(168 85 247/.85);animation:aura 2s ease-in-out infinite}.au-c{--au:rgb(34 211 238/.85);animation:aura 2s ease-in-out infinite}.au-g{--au:rgb(251 191 36/.85);animation:aura 2s ease-in-out infinite}
+.nc-gold{background:linear-gradient(90deg,#fde047,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nc-neon{background:linear-gradient(90deg,#22d3ee,#d946ef);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nc-rgb{background:linear-gradient(90deg,#f43f5e,#facc15,#34d399,#38bdf8,#a78bfa,#f43f5e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
+.tag-x{font-size:.72em;font-weight:800;letter-spacing:.02em;color:var(--tc,#fff);margin-right:.4em;text-shadow:0 0 12px var(--tc,#fff);white-space:nowrap}
+.cell{aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:1.9rem;display:flex;align-items:center;justify-content:center;transition:.15s;cursor:pointer;user-select:none}
+.cell:hover{background:rgba(255,255,255,.1)}.cell:active{transform:scale(.92)}
+.cell.up{background:rgb(var(--a)/.2);border-color:rgb(var(--a))}.cell.ok{background:rgba(52,211,153,.18);border-color:#34d399}
+.cell.pop{animation:giftPop .4s ease}
+@keyframes giftPop{0%{transform:scale(.3) rotate(-10deg)}60%{transform:scale(1.1) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+.lvlb{position:fixed;top:90px;left:50%;z-index:99;padding:.9rem 1.6rem;border-radius:16px;font-weight:800;font-size:1.2rem;background:linear-gradient(135deg,rgb(var(--a)),rgb(var(--b)));box-shadow:0 0 50px rgb(var(--a)/.8);animation:lvl 2.8s ease both;pointer-events:none}
 
-  @keyframes fadeSlideUp {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes logoPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(139,92,246,.4); }
-    50% { box-shadow: 0 0 0 8px rgba(139,92,246,0); }
-  }
-  .anim-card { animation: fadeSlideUp .55s cubic-bezier(.2,.8,.2,1) both; }
-  .anim-logo { animation: logoPulse 2.4s ease-in-out infinite; }
-  .anim-delay-1 { animation-delay: .08s; }
-  .anim-delay-2 { animation-delay: .16s; }
+/* ---------- nawigacja / stopka / FAQ / legal ---------- */
+.navb{padding:.4rem .75rem;border-radius:10px;font-size:.85rem;font-weight:600;color:#a1a1aa;transition:.2s;white-space:nowrap}
+.navb:hover,.navb.on{color:#fff;background:rgb(var(--a)/.18)}
+details.faq{border-bottom:1px solid rgba(255,255,255,.07)}
+details.faq:last-child{border-bottom:none}
+details.faq summary{cursor:pointer;list-style:none;padding:1rem 0;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;font-size:.95rem}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::after{content:'+';color:rgb(var(--c));font-size:1.4rem;line-height:1;transition:transform .25s;flex:none}
+details.faq[open] summary::after{transform:rotate(45deg)}
+details.faq p{padding:0 0 1rem;color:#a1a1aa;font-size:.9rem;line-height:1.65;max-width:42rem}
+.legal h3{font-weight:700;margin:1.4rem 0 .4rem;font-size:1rem;color:#fff}
+.legal h3:first-child{margin-top:0}
+.legal p,.legal li{color:#a1a1aa;font-size:.9rem;line-height:1.7}
+.legal ul{list-style:disc;padding-left:1.25rem;margin:.3rem 0}
+.legal code{background:rgba(255,255,255,.08);padding:.05rem .35rem;border-radius:6px;font-size:.82em}
+
+/* ---------- świąteczny event ---------- */
+#snowfall{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.flake{position:absolute;top:-8%;color:#fff;opacity:.75;will-change:transform;animation:snowfall linear infinite;text-shadow:0 0 6px rgba(255,255,255,.5)}
+@keyframes snowfall{0%{transform:translateY(0) translateX(0) rotate(0)}100%{transform:translateY(112vh) translateX(var(--drift,20px)) rotate(200deg)}}
+.xmas-banner{position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(248,113,113,.25);background:linear-gradient(135deg,rgba(16,74,51,.55),rgba(30,20,60,.55) 55%,rgba(120,20,30,.4));box-shadow:0 24px 70px -30px rgba(16,185,129,.35)}
+.xmas-banner::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;background:repeating-linear-gradient(90deg,#ef4444 0 16px,#22c55e 16px 32px,#facc15 32px 48px)}
+.xmas-badge{font-size:2.6rem;line-height:1;filter:drop-shadow(0 6px 18px rgba(250,204,21,.45));animation:float 3.4s ease-in-out infinite;flex:none}
+.xmas-pill{display:inline-flex;align-items:center;gap:.35rem;font-size:.68rem;font-weight:700;letter-spacing:.02em;padding:.3rem .7rem;border-radius:99px;background:rgba(34,197,94,.16);color:#86efac;border:1px solid rgba(34,197,94,.35)}
+.gift{position:relative;width:1.6em;height:1.6em;display:inline-block}
+.gift i{position:absolute;inset:0;border-radius:4px;background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.gift i::before{content:'';position:absolute;left:46%;top:-18%;width:8%;height:136%;background:#facc15}
+.gift i::after{content:'';position:absolute;top:46%;left:-18%;height:8%;width:136%;background:#facc15}
+.gift b{position:absolute;left:50%;top:-30%;width:46%;height:40%;border:3px solid #facc15;border-bottom:none;border-radius:50% 50% 0 0;transform:translateX(-50%)}
+.orn{width:1.5em;height:1.5em;border-radius:50%;display:inline-block;position:relative;box-shadow:inset 0 -4px 6px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.3)}
+.orn::after{content:'';position:absolute;left:50%;top:-14%;width:16%;height:22%;background:#d4d4d8;border-radius:2px;transform:translateX(-50%)}
+.res-xmas{border-top:4px solid transparent;border-image:repeating-linear-gradient(90deg,#ef4444 0 14px,#22c55e 14px 28px,#facc15 28px 42px) 1}
 </style>
 </head>
-<body class="min-h-screen">
-<div class="bg-anim">
-  <div class="bg-grid"></div>
+<body data-bg="blobs">
+<div id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="gridbg"></div><div class="dotsbg"></div><canvas id="cv"></canvas></div>
+<div id="grain"></div><div id="spot"></div><div id="toasts"></div>
+
+<header class="sticky top-0 z-30 backdrop-blur-xl bg-black/25 border-b border-white/5">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2">
+      <button onclick="go('home')" class="flex items-center gap-2.5 group">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-white glow transition-transform group-hover:rotate-6" style="background:linear-gradient(135deg,rgb(var(--a)),rgb(var(--b)))">M</span>
+        <span class="font-bold tracking-tight hidden sm:block">MoUsE CheapSHOP</span>
+      </button>
+      <button class="gear-top" aria-label="Ustawienia" onclick="openModal('settings')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+      <nav id="nav" class="hidden md:flex items-center gap-1 ml-1"></nav>
+    </div>
+    <div id="bar-r" class="flex items-center gap-2 sm:gap-3"></div>
+  </div>
+</header>
+
+<main id="main" class="max-w-6xl mx-auto px-4 pb-20"></main>
+
+<footer class="border-t border-white/5 mt-10 pb-24">
+  <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-zinc-500">
+    <div>© <span id="yr"></span> MoUsE CheapSHOP</div>
+    <div id="ft-links" class="flex flex-wrap justify-center gap-x-5 gap-y-2"></div>
+  </div>
+</footer>
+<div id="snowfall" aria-hidden="true"></div>
+
+<!-- COOKIES -->
+<div id="cookie" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] w-[calc(100%-2rem)] max-w-2xl card p-4 flex-col sm:flex-row items-center gap-3">
+  <div class="text-sm text-zinc-300 flex-1">🍪 Używamy wyłącznie niezbędnych danych w przeglądarce (sesja, ustawienia wyglądu, postęp w grach). Szczegóły w <a href="#prywatnosc" class="underline text-violet-300">Polityce prywatności</a>.</div>
+  <button class="btn !py-2 !px-5 text-sm flex-none" onclick="cookieOk()">Rozumiem</button>
 </div>
-<div id="app" class="min-h-screen"></div>
+
+<!-- GRA -->
+<div id="m-game" class="ov" onclick="if(event.target===this)closeModal('game')"><div class="card relative w-full max-w-md p-6">
+  <div class="flex justify-between items-center mb-4"><h2 id="gm-title" class="text-lg font-bold"></h2><button class="text-zinc-400 hover:text-white text-2xl leading-none" onclick="closeModal('game')">×</button></div>
+  <div id="gm-body"></div>
+  <div id="gm-res" class="hidden absolute inset-0 rounded-[22px] bg-[#0a0816]/90 backdrop-blur-md flex-col items-center justify-center text-center p-6"></div></div></div>
+<!-- PROFIL -->
+<div id="m-profile" class="ov" onclick="if(event.target===this)closeModal('profile')"><div class="card w-full max-w-3xl p-6 max-h-[88vh] overflow-y-auto">
+  <div class="flex justify-between items-center mb-5"><h2 class="text-lg font-bold">Profil, sklep i osiągnięcia</h2><button class="text-zinc-400 hover:text-white text-2xl leading-none" onclick="closeModal('profile')">×</button></div><div id="pf-body"></div></div></div>
+<!-- AUTH -->
+<div id="m-auth" class="ov" onclick="if(event.target===this)closeModal('auth')">
+  <div class="card w-full max-w-md p-7 max-h-[92vh] overflow-y-auto">
+    <div class="flex p-1 rounded-xl bg-white/5 mb-6">
+      <button id="t-login" class="flex-1 py-2 rounded-lg text-sm font-semibold tab" onclick="authMode('login')">Logowanie</button>
+      <button id="t-reg" class="flex-1 py-2 rounded-lg text-sm font-semibold tab" onclick="authMode('register')">Rejestracja</button>
+    </div>
+    <div class="space-y-3">
+      <input id="a-nick" class="inp" placeholder="Nick" autocomplete="username">
+      <input id="a-email" type="email" class="inp hidden" placeholder="E-mail" autocomplete="email">
+      <input id="a-pass" type="password" class="inp" placeholder="Hasło" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()">
+      <input id="a-pass2" type="password" class="inp hidden" placeholder="Powtórz hasło" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitAuth()">
+      <div id="a-forgot-w" class="flex items-center justify-between gap-3">
+        <label id="a-rem-w" class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer select-none"><input id="a-rem" type="checkbox" class="accent-violet-500 w-4 h-4" checked> Zapamiętaj mnie</label>
+        <button id="a-forgot" type="button" class="text-xs text-violet-300 hover:text-white transition" onclick="openForgot()">Nie pamiętam hasła</button>
+      </div>
+      <label id="a-terms-w" class="hidden flex items-start gap-2 text-xs text-zinc-400 cursor-pointer select-none leading-relaxed"><input id="a-terms" type="checkbox" class="accent-violet-500 w-4 h-4 mt-0.5 flex-none"><span>Akceptuję <a href="#regulamin" onclick="openLegal('terms');return false" class="underline text-violet-300">Regulamin</a> oraz <a href="#prywatnosc" onclick="openLegal('privacy');return false" class="underline text-violet-300">Politykę prywatności</a>.</span></label>
+      <p id="a-err" class="text-sm text-rose-400 min-h-[1.25rem]"></p>
+      <button id="a-btn" class="btn glow w-full" onclick="submitAuth()">Zaloguj się</button>
+      <div class="flex items-center gap-3 text-xs text-zinc-500"><div class="h-px flex-1 bg-white/10"></div>lub<div class="h-px flex-1 bg-white/10"></div></div>
+      <button type="button" class="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-white transition hover:-translate-y-0.5" style="background:linear-gradient(135deg,#5865F2,#3B45C4);box-shadow:0 10px 28px -10px rgba(88,101,242,.7)" onclick="discordLogin()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19 19 0 0 0 15.6 3l-.2.4a17 17 0 0 1 4 1.9 15 15 0 0 0-14.8 0 17 17 0 0 1 4-1.9L8.4 3a19 19 0 0 0-4.7 1.4C.7 8.9-.1 13.3.3 17.6A19 19 0 0 0 6 20.5l.7-1.1a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11.4 0l.5.4a12 12 0 0 1-1.9.9l.7 1.1a19 19 0 0 0 5.7-2.9c.5-5-.8-9.3-3.7-13.2ZM8.3 15c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm7.4 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>
+        Kontynuuj z Discordem</button>
+      <p id="a-note" class="text-xs text-zinc-500 text-center hidden">Nowe konto jest nieaktywne, dopóki admin go nie aktywuje lub nie wpiszesz kodu aktywacyjnego.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ZAPOMNIANE HASŁO -->
+<div id="m-forgot" class="ov" onclick="if(event.target===this)closeModal('forgot')">
+  <div class="card w-full max-w-md p-7">
+    <div class="flex justify-between items-center mb-2"><h2 class="text-lg font-bold">Odzyskiwanie hasła</h2><button class="text-zinc-400 hover:text-white text-2xl leading-none" onclick="closeModal('forgot')">×</button></div>
+    <p class="text-sm text-zinc-400 mb-5">Podaj e-mail przypisany do konta. Jeśli istnieje, wyślemy na niego link do ustawienia nowego hasła.</p>
+    <div class="space-y-3">
+      <input id="fg-email" type="email" class="inp" placeholder="E-mail" autocomplete="email" onkeydown="if(event.key==='Enter')submitForgot()">
+      <p id="fg-msg" class="text-sm min-h-[1.25rem] text-zinc-300"></p>
+      <button id="fg-btn" class="btn glow w-full" onclick="submitForgot()">Wyślij link</button>
+      <button class="text-xs text-zinc-400 hover:text-white w-full text-center transition" onclick="closeModal('forgot');openAuth()">← Wróć do logowania</button>
+    </div>
+  </div>
+</div>
+
+<!-- REGULAMIN / PRYWATNOŚĆ (modal) -->
+<div id="m-legal" class="ov" onclick="if(event.target===this)closeModal('legal')">
+  <div class="card w-full max-w-2xl p-7 max-h-[85vh] overflow-y-auto">
+    <div class="flex justify-between items-center mb-4"><h2 id="lg-title" class="text-lg font-bold"></h2><button class="text-zinc-400 hover:text-white text-2xl leading-none" onclick="closeModal('legal')">×</button></div>
+    <div id="lg-body" class="legal"></div>
+  </div>
+</div>
+
+<!-- USTAWIENIA -->
+<div id="m-settings" class="ov br" onclick="if(event.target===this)closeModal('settings')">
+  <div class="card w-full max-w-sm p-6 max-h-[78vh] overflow-y-auto">
+    <div class="flex justify-between items-center mb-5"><h2 class="text-lg font-bold">Wygląd</h2><button class="text-zinc-400 hover:text-white text-2xl leading-none" onclick="closeModal('settings')">×</button></div>
+    <p class="text-xs text-zinc-400 mb-2">Mieszanka kolorów</p><div id="themes" class="grid grid-cols-4 gap-2 mb-5"></div>
+    <p class="text-xs text-zinc-400 mb-2">Tło</p><div id="bgs" class="grid grid-cols-3 gap-2 mb-5"></div>
+    <div id="sliders" class="space-y-4 mb-5"></div>
+    <div id="toggles" class="space-y-3 mb-6"></div>
+    <div class="flex gap-2"><button class="btn flex-1 !py-2.5 text-sm" onclick="randomize()">🎲 Losuj</button><button class="btn ghost flex-1 !py-2.5 text-sm" onclick="resetPrefs()">Domyślne</button></div>
+  </div>
+</div>
 
 <script>
-const API = '';
-let token = sessionStorage.getItem('mouse_token') || null;
-let user = null;
+/* ================= KONFIGURACJA ================= */
+const API={login:'/api/login',upload:'/api/upload',activate:'/api/activate',
+  download:t=>`/api/download/${encodeURIComponent(t)}`,
+  adminUsers:'/api/admin/users',adminGrant:'/api/admin/grant',adminToken:'/api/admin/token',
+  profile:'/api/profile',
+  /* --- nowe endpointy (frontend gotowy, backend dorobisz później; wszystkie błędy są obsłużone) --- */
+  forgot:'/api/forgot',
+  orders:'/api/orders',
+  ranking:t=>`/api/ranking?type=${encodeURIComponent(t)}`,
+  usersSearch:q=>`/api/users/search?q=${encodeURIComponent(q)}`,
+  friendAdd:'/api/friends/add',friendRemove:'/api/friends/remove',
+  referrals:'/api/referrals',
+  discord:'/api/auth/discord',me:'/api/me',
+  adminLog:'/api/admin/log',adminReset:'/api/admin/reset'};
+const DISCORD_READY=true; /* false = przycisk Discord pokaże tylko komunikat "wkrótce" zamiast przekierowania */
+const $=id=>document.getElementById(id);
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=(m,e)=>{const t=document.createElement('div');t.className='toast'+(e?' !border-rose-500/40':'');t.textContent=m;$('toasts').append(t);setTimeout(()=>{t.style.opacity=0;t.style.transition='.4s';setTimeout(()=>t.remove(),400)},3200)};
+async function api(url,body,method='POST'){
+  const h={'Content-Type':'application/json'};if(S.token)h.Authorization='Bearer '+S.token;
+  const r=await fetch(url,{method,headers:h,body:method==='GET'?undefined:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||j.message||'Błąd '+r.status);return j;
+}
+const fmtDT=t=>new Date(t).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'});
+const fmtSize=b=>b>=1048576?(b/1048576).toFixed(2)+' MB':Math.max(1,Math.round((b||0)/1024))+' KB';
+const backBtn=()=>`<button class="text-sm text-zinc-400 hover:text-white transition mb-8" onclick="go('home')">← Wszystkie usługi</button>`;
+function copyText(t){const ok=()=>toast('Skopiowano');try{navigator.clipboard.writeText(t).then(ok).catch(()=>toast('Nie udało się skopiować',1))}catch{toast('Nie udało się skopiować',1)}}
 
-async function api(path, options = {}) {
-  const headers = options.headers || {};
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  if (!(options.body instanceof FormData)) {
-    headers['Content-Type'] = 'application/x-www-form-urlencoded';
-  }
-  const res = await fetch(API + path, { ...options, headers });
-  if (res.status === 401) {
-    token = null;
-    sessionStorage.removeItem('mouse_token');
-    render();
-    throw new Error('Unauthorized');
-  }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || 'Błąd');
-  return data;
+/* ================= SESJA ================= */
+const S={token:null,user:null},SES='mcs_session';
+function saveSession(rem){const d={token:S.token,user:S.user};rem?(store.set(SES,d),sessionStorage.removeItem(SES)):sessionStorage.setItem(SES,JSON.stringify(d))}
+function loadSession(){const d=store.get(SES)||JSON.parse(sessionStorage.getItem(SES)||'null');if(d?.token){Object.assign(S,d);return true}return false}
+function logout(){S.token=S.user=null;localStorage.removeItem(SES);sessionStorage.removeItem(SES);go('home');render()}
+const isActive=()=>{const u=S.user;if(!u)return false;if(u.isAdmin)return true;return u.active&&(!u.expiresAt||new Date(u.expiresAt)>new Date())};
+const fmtDate=d=>d?new Date(d).toLocaleDateString('pl-PL'):'bez limitu';
+const daysLeft=d=>Math.ceil((new Date(d)-Date.now())/864e5);
+/* Dostęp per usługa: backend może zwrócić user.services = {"gui-builder":{active:true,expiresAt:"..."}, ...}.
+   Jeśli go nie wysyła, kod spada na stare, globalne pole active/expiresAt. */
+function svcAccess(sid){
+  const u=S.user;if(!u)return{ok:false};if(u.isAdmin)return{ok:true,admin:true};
+  const sv=u.services&&u.services[sid];
+  if(sv)return{ok:!!sv.active&&(!sv.expiresAt||new Date(sv.expiresAt)>new Date()),expiresAt:sv.expiresAt};
+  return{ok:isActive(),expiresAt:u.expiresAt,legacy:true};
 }
 
-function toast(msg, type = 'ok') {
-  const el = document.createElement('div');
-  el.className = `fixed bottom-5 right-5 z-50 card px-4 py-3 text-sm flex items-center gap-2`;
-  el.innerHTML = `<span class="w-2 h-2 rounded-full ${type==='ok'?'bg-emerald-400':'bg-red-400'}"></span>${msg}`;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 3000);
+/* ================= USŁUGI (tu dodajesz kolejne) ================= */
+const ICON_GUI='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>';
+const SERVICES=[
+  {id:'gui-builder',name:'GUI Builder',icon:ICON_GUI,
+   short:'Zamień plik .jar w gotowe GUI i wyślij wynik na swój webhook.',
+   long:'GUI Builder przyjmuje Twój plik .jar, przetwarza go i zwraca gotowy wynik do pobrania. Powiadomienie o zakończeniu trafia na webhook, który podasz przed wysłaniem pliku. Ten opis możesz zmienić w tablicy SERVICES na górze kodu.',
+   features:['Upload plików .jar','Wysyłka przez webhook','Pobranie gotowego wyniku','Historia zleceń'],
+   faq:[
+    {q:'Jakie pliki mogę wysłać?',a:'Obsługiwane są wyłącznie pliki z rozszerzeniem .jar.'},
+    {q:'Gdzie dostanę wynik?',a:'Po zakończeniu przetwarzania pojawi się przycisk pobierania. Wynik znajdziesz też później w zakładce „Moje zlecenia”.'},
+    {q:'Do czego służy webhook?',a:'Na podany adres webhooka wysyłamy powiadomienie o wyniku zlecenia. Adres jest zapamiętywany tylko w Twojej przeglądarce, żebyś nie musiał wpisywać go za każdym razem.'},
+    {q:'Jak długo mam dostęp do usługi?',a:'Zależy od dostępu nadanego przez admina lub wpisanego kodu aktywacyjnego. Pozostałe dni widzisz nad narzędziem i na pasku u góry.'},
+    {q:'Mój dostęp wygasł — co robić?',a:'Poproś admina o przedłużenie na Discordzie albo wpisz nowy kod aktywacyjny na stronie usługi.'},
+    {q:'Mój plik jest prywatny. Co się z nim dzieje?',a:'Przesłany plik służy wyłącznie do wykonania zlecenia. Szczegóły przetwarzania danych opisuje Polityka prywatności.'}],
+   render:renderGuiBuilder},
+  {soon:true}
+];
+const DISC=`<a href="https://discord.gg/MoUsESHOP" target="_blank" rel="noopener" class="flex items-center gap-2 pl-3 pr-3 sm:pr-4 py-2 rounded-xl text-sm font-semibold text-white transition hover:-translate-y-0.5" style="background:linear-gradient(135deg,#5865F2,#3B45C4);box-shadow:0 10px 28px -8px rgba(88,101,242,.7)">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19 19 0 0 0 15.6 3l-.2.4a17 17 0 0 1 4 1.9 15 15 0 0 0-14.8 0 17 17 0 0 1 4-1.9L8.4 3a19 19 0 0 0-4.7 1.4C.7 8.9-.1 13.3.3 17.6A19 19 0 0 0 6 20.5l.7-1.1a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11.4 0l.5.4a12 12 0 0 1-1.9.9l.7 1.1a19 19 0 0 0 5.7-2.9c.5-5-.8-9.3-3.7-13.2ZM8.3 15c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm7.4 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>
+  <span>Dołącz na Discord</span>
+</a>`;
+
+/* ---------- świąteczny event (do 10 stycznia) ---------- */
+const XMAS_END=new Date('2027-01-10T23:59:59');
+const xmasActive=()=>Date.now()<=XMAS_END.getTime();
+const xmasDaysLeft=()=>Math.max(0,Math.ceil((XMAS_END-Date.now())/864e5));
+const XMAS_MULT=2;
+
+/* ================= REGULAMIN / PRYWATNOŚĆ ================= */
+const LEGAL_DATE='13.12.2026';
+const LEGAL={
+terms:{t:'Regulamin',h:`
+<h3>1. Postanowienia ogólne</h3>
+<p>Niniejszy Regulamin określa zasady korzystania z serwisu MoUsE CheapSHOP („Serwis”). Operatorem Serwisu jest <b>[uzupełnij: nazwa / imię i nazwisko operatora]</b>. Kontakt: Discord <i>discord.gg/MoUsESHOP</i> lub e-mail <b>[uzupełnij]</b>.</p>
+<h3>2. Konto użytkownika</h3>
+<ul><li>Rejestracja wymaga podania nicku, adresu e-mail i hasła oraz akceptacji Regulaminu i Polityki prywatności.</li>
+<li>Użytkownik odpowiada za bezpieczeństwo hasła i nie udostępnia konta osobom trzecim.</li>
+<li>Rejestrując się, potwierdzasz, że masz prawo zawierać umowy albo działasz za zgodą opiekuna prawnego.</li>
+<li>Nowe konto może być nieaktywne do czasu nadania dostępu przez administratora lub wpisania kodu aktywacyjnego.</li></ul>
+<h3>3. Usługi i dostęp</h3>
+<p>Usługi udostępniane są odpłatnie lub na zasadach określonych przez administratora, na czas wskazany w nadanym dostępie lub kodzie aktywacyjnym. Kody aktywacyjne są przypisane do konkretnej usługi i czasu trwania. Zasady zwrotów: <b>[uzupełnij]</b>.</p>
+<h3>4. Zasady korzystania</h3>
+<p>Zabronione jest w szczególności:</p>
+<ul><li>przesyłanie plików, do których nie posiadasz praw, lub zawierających złośliwy kod,</li>
+<li>próby obejścia zabezpieczeń, przeciążania lub nieautoryzowanego dostępu do Serwisu,</li>
+<li>odsprzedawanie lub udostępnianie dostępu osobom trzecim bez zgody operatora,</li>
+<li>tworzenie wielu kont w celu nadużywania nagród, monet lub wydarzeń.</li></ul>
+<h3>5. Pliki i webhook</h3>
+<p>Przesyłając plik, oświadczasz, że masz prawo do jego wykorzystania. Wynik zlecenia może zostać wysłany na adres webhooka podany przez Ciebie; za jego poprawność i bezpieczeństwo odpowiadasz Ty.</p>
+<h3>6. Monety, XP i ozdoby</h3>
+<p>Monety, punkty doświadczenia, osiągnięcia i ozdoby profilu mają charakter wirtualny, nie posiadają wartości pieniężnej, nie podlegają wypłacie ani wymianie na pieniądze. Operator może je korygować lub zerować w razie nadużyć.</p>
+<h3>7. Odpowiedzialność</h3>
+<p>Serwis udostępniany jest w stanie „tak jak jest”. Operator dokłada starań, aby działał nieprzerwanie, ale nie gwarantuje braku przerw technicznych. Odpowiedzialność operatora jest ograniczona w zakresie dozwolonym prawem.</p>
+<h3>8. Blokada konta</h3>
+<p>Operator może zawiesić lub usunąć konto w przypadku naruszenia Regulaminu lub przepisów prawa.</p>
+<h3>9. Reklamacje</h3>
+<p>Reklamacje można zgłaszać na Discordzie lub e-mailem. Operator odpowiada w rozsądnym terminie, nie dłuższym niż 14 dni.</p>
+<h3>10. Zmiany Regulaminu</h3>
+<p>Operator może zmienić Regulamin; o istotnych zmianach użytkownicy zostaną poinformowani w Serwisie. Dalsze korzystanie oznacza akceptację zmian.</p>
+<h3>11. Postanowienia końcowe</h3>
+<p>W sprawach nieuregulowanych stosuje się prawo polskie.</p>`},
+privacy:{t:'Polityka prywatności',h:`
+<h3>1. Administrator danych</h3>
+<p>Administratorem danych osobowych jest <b>[uzupełnij: nazwa / imię i nazwisko]</b>, kontakt: <b>[uzupełnij e-mail]</b>.</p>
+<h3>2. Jakie dane przetwarzamy</h3>
+<ul><li>dane konta: nick, adres e-mail, hasło (przechowywane w formie zabezpieczonej), identyfikator Discord (jeśli używasz logowania przez Discord),</li>
+<li>dane o korzystaniu z usług: historia zleceń, przesłane pliki, adres webhooka, status i czas dostępu,</li>
+<li>dane profilu i gier: XP, poziom, monety, zakupione ozdoby, osiągnięcia, lista znajomych, kod polecający,</li>
+<li>dane techniczne: adres IP, informacje o przeglądarce, logi serwera.</li></ul>
+<h3>3. Cele i podstawy prawne</h3>
+<ul><li>założenie konta i świadczenie usług — art. 6 ust. 1 lit. b RODO,</li>
+<li>bezpieczeństwo, zapobieganie nadużyciom, dochodzenie roszczeń — art. 6 ust. 1 lit. f RODO,</li>
+<li>obowiązki prawne (np. księgowe) — art. 6 ust. 1 lit. c RODO,</li>
+<li>wysyłka wiadomości o odzyskiwaniu hasła — art. 6 ust. 1 lit. b RODO.</li></ul>
+<h3>4. Odbiorcy danych</h3>
+<p>Dane mogą być powierzane dostawcom hostingu i poczty e-mail oraz Discordowi (przy logowaniu przez Discord). Wynik zlecenia wysyłany jest na webhook podany przez Ciebie. Nie sprzedajemy danych.</p>
+<h3>5. Okres przechowywania</h3>
+<p>Dane konta przechowujemy do czasu jego usunięcia; pliki i wyniki zleceń przez okres niezbędny do wykonania usługi <b>[uzupełnij]</b>; logi techniczne do <b>[uzupełnij]</b> dni.</p>
+<h3>6. Twoje prawa</h3>
+<p>Masz prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, sprzeciwu, przenoszenia oraz wniesienia skargi do Prezesa UODO.</p>
+<h3>7. Pliki cookies i pamięć przeglądarki</h3>
+<p>Serwis korzysta wyłącznie z niezbędnych danych zapisywanych w przeglądarce (localStorage / sessionStorage):</p>
+<ul><li><code>mcs_session</code> — sesja logowania,</li><li><code>mcs_prefs</code> — ustawienia wyglądu,</li><li><code>mcs_p_*</code>, <code>mcs_o_*</code> — profil, postęp w grach i historia zleceń,</li><li><code>mcs_hook</code> — zapamiętany webhook,</li><li><code>mcs_cookie</code> — Twoja zgoda na informację o cookies, <code>mcs_ref</code> — kod polecający.</li></ul>
+<p>Nie używamy cookies reklamowych ani analitycznych podmiotów trzecich.</p>
+<h3>8. Bezpieczeństwo</h3>
+<p>Stosujemy środki techniczne i organizacyjne adekwatne do ryzyka. Nie podawaj nikomu swojego hasła — administratorzy nigdy nie poproszą Cię o nie.</p>
+<h3>9. Kontakt</h3>
+<p>W sprawach danych osobowych napisz na <b>[uzupełnij e-mail]</b> lub na Discordzie.</p>`}
+};
+function openLegal(k){$('lg-title').textContent=LEGAL[k].t;$('lg-body').innerHTML=LEGAL[k].h+`<p class="text-xs text-zinc-500 mt-6">Ostatnia aktualizacja: ${LEGAL_DATE}</p>`;openModal('legal')}
+function viewLegal(k){const L=LEGAL[k];return `<div class="pt-10 rise">${backBtn()}<h1 class="text-4xl font-black tracking-tight mb-2">${L.t}</h1><p class="text-xs text-zinc-500 mb-6">Ostatnia aktualizacja: ${LEGAL_DATE}</p><div class="card p-7 legal max-w-3xl">${L.h}</div></div>`}
+
+/* ================= COOKIES ================= */
+function cookieInit(){if(store.get('mcs_cookie'))return;document.body.classList.add('ck');$('cookie').classList.remove('hidden')}
+function cookieOk(){store.set('mcs_cookie',{ok:1,at:Date.now()});$('cookie').classList.add('hidden');document.body.classList.remove('ck');setTimeout(checkDaily,400)}
+
+/* ================= PWA ================= */
+function pwaInit(){
+  try{
+    const mk=s=>{const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,s,s);g.addColorStop(0,'#8b5cf6');g.addColorStop(1,'#6366f1');
+      x.fillStyle='#07060d';x.fillRect(0,0,s,s);x.fillStyle=g;x.beginPath();(x.roundRect?x.roundRect(s*.1,s*.1,s*.8,s*.8,s*.2):x.rect(s*.1,s*.1,s*.8,s*.8));x.fill();
+      x.fillStyle='#fff';x.font=`900 ${s*.5}px Inter,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('M',s/2,s*.54);return c.toDataURL('image/png')};
+    const i192=mk(192),i512=mk(512),base=location.origin+location.pathname;
+    const ap=document.createElement('link');ap.rel='apple-touch-icon';ap.href=i192;document.head.append(ap);
+    const man={name:'MoUsE CheapSHOP',short_name:'MoUsE',description:'Tanie, szybkie narzędzia dla serwerów Minecraft.',start_url:base,scope:base,display:'standalone',background_color:'#07060d',theme_color:'#8b5cf6',lang:'pl',
+      icons:[{src:i192,sizes:'192x192',type:'image/png'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+    const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));document.head.append(l);
+  }catch(e){}
 }
 
-function viewAuth() {
-  return `
-  <div class="min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md anim-card">
-      <div class="text-center mb-8">
-        <div class="inline-flex items-center gap-2 mb-2">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-lg anim-logo">M</div>
-          <span class="text-2xl font-semibold">Mouse</span>
+/* ================= ROUTING / RENDER ================= */
+const go=v=>{location.hash=v==='home'?'':v};
+const view=()=>location.hash.slice(1)||'home';
+window.addEventListener('hashchange',render);
+const needLogin=t=>`<div class="pt-10 rise">${backBtn()}<div class="card p-8 text-center max-w-lg"><p class="text-zinc-300 mb-5">${t}</p><button class="btn glow" onclick="openAuth()">Zaloguj się / Zarejestruj</button></div></div>`;
+
+function updateNav(){
+  const v=view(),it=[['ranking','Ranking']];if(S.user)it.push(['zlecenia','Moje zlecenia'],['znajomi','Znajomi']);
+  $('nav').innerHTML=it.map(([k,n])=>`<button class="navb ${v===k?'on':''}" onclick="go('${k}')">${n}</button>`).join('');
+  $('ft-links').innerHTML=[...it,['regulamin','Regulamin'],['prywatnosc','Polityka prywatności']].map(([k,n])=>`<button class="hover:text-white transition" onclick="go('${k}')">${n}</button>`).join('');
+}
+function render(){
+  bar();const v=view(),m=$('main');window.scrollTo(0,0);
+  if(v==='home'){m.innerHTML=viewHome();return}
+  if(v==='admin'){if(S.user?.isAdmin){m.innerHTML='<div class="pt-10 rise"></div>';renderAdmin(m.firstChild)}else m.innerHTML=view404();return}
+  if(v==='ranking'){m.innerHTML=viewRanking();loadRanking();return}
+  if(v==='zlecenia'){m.innerHTML=viewOrders();if(S.user){drawOrders();syncOrders()}return}
+  if(v==='znajomi'){m.innerHTML=viewFriends();if(S.user)drawFriends();return}
+  if(v==='regulamin'){m.innerHTML=viewLegal('terms');return}
+  if(v==='prywatnosc'){m.innerHTML=viewLegal('privacy');return}
+  const svc=SERVICES.find(s=>s.id===v);
+  if(!svc){m.innerHTML=view404();return}
+  m.innerHTML=viewService(svc);
+  if(S.user&&svcAccess(svc.id).ok)svc.render($('tool'));
+}
+function mkTitle(t){return [...t].map((c,i)=>c===' '?'<span class="inline-block w-[.3em]"></span>':`<span class="ch" style="--i:${i}">${c}</span>`).join('')}
+function view404(){return `<section class="text-center pt-20 pb-10 rise"><div class="text-[8rem] sm:text-[11rem] font-black leading-none" style="perspective:800px" aria-label="404">${mkTitle('404')}</div>
+  <div class="text-5xl my-4" style="animation:float 3s ease-in-out infinite">🐭</div><h1 class="text-2xl font-bold">Ta strona się zgubiła</h1>
+  <p class="text-zinc-400 mt-2 max-w-sm mx-auto text-sm">Adres, który wpisałeś, nie istnieje albo nie masz do niego dostępu.</p>
+  <button class="btn glow mt-7" onclick="go('home')">Wróć na start</button></section>`}
+function viewHome(){
+  const tiles=SERVICES.map((s,i)=>s.soon?
+    `<div class="tile soon rise" style="animation-delay:${.5+i*.1}s"><div class="ico !bg-white/5 !border-white/10 !text-zinc-500">✦</div><div class="mt-auto space-y-2.5 pt-8"><div class="sk w-2/3"></div><div class="sk w-1/2"></div><span class="pill bg-white/5 text-zinc-400 inline-block mt-2">Wkrótce</span></div></div>`:
+    `<button class="tile rise" style="animation-delay:${.5+i*.1}s" onclick="go('${s.id}')"><div class="ico glow">${s.icon}</div><h3 class="text-xl font-bold mt-5">${s.name}</h3><p class="text-sm text-zinc-400 mt-2 leading-relaxed">${s.short}</p><div class="mt-auto pt-6 flex items-center justify-between text-sm"><span class="pill bg-emerald-500/15 text-emerald-300">Dostępne</span><span class="text-zinc-300">Zobacz →</span></div></button>`).join('');
+  const xmas=xmasActive()?`<section class="rise mb-12" style="animation-delay:.6s"><div class="xmas-banner p-6 sm:p-7">
+      <div class="relative z-10 flex flex-col sm:flex-row items-center gap-5 sm:gap-7">
+        <div class="xmas-badge">🎄</div>
+        <div class="flex-1 text-center sm:text-left">
+          <span class="xmas-pill">❄ Event świąteczny</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold mt-2 leading-tight">Podwójne monety i XP ze wszystkich gier</h3>
+          <p class="text-sm text-zinc-300 mt-1.5">Trwa do 10 stycznia — zostało jeszcze ${xmasDaysLeft()} dni.</p>
         </div>
-        <p class="text-zinc-500 text-sm">Client Builder</p>
+        <button class="btn glow !py-2.5 !px-5 whitespace-nowrap flex-none" onclick="${S.user?'openProfile()':'openAuth()'}">Zagraj i zgarnij 2×</button>
       </div>
-      
-      <div class="card p-8">
-        <form id="authForm" class="space-y-4">
-          <div class="anim-card anim-delay-1">
-            <label class="text-xs text-zinc-400 mb-1 block">Login</label>
-            <input id="email" type="text" required class="inp" placeholder="twój nick">
-          </div>
-          <div class="anim-card anim-delay-2">
-            <label class="text-xs text-zinc-400 mb-1 block">Hasło</label>
-            <input id="password" type="password" required class="inp" placeholder="••••••••">
-          </div>
-          <button type="submit" class="btn btn-p w-full py-3">Zaloguj się</button>
-        </form>
-      </div>
+    </div></section>`:'';
+  return `<section class="text-center pt-16 sm:pt-24 pb-14">
+    <div class="rise"><span class="pill bg-white/5 border border-white/10 text-violet-300">Narzędzia dla serwerów Minecraft</span></div>
+    <h1 class="mt-8 text-5xl sm:text-7xl md:text-[6.5rem] font-black tracking-tight leading-none" style="perspective:800px" aria-label="MoUsE CheapSHOP">${mkTitle('MoUsE CheapSHOP')}</h1>
+    <p class="mt-7 text-zinc-400 max-w-md mx-auto rise" style="animation-delay:.9s">Tanie, szybkie narzędzia w jednym miejscu.</p>
+  </section>
+  ${xmas}
+  <section><h2 class="text-sm font-semibold text-zinc-400 mb-4">Usługi</h2><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${tiles}</div></section>`;
+}
+function viewService(s){
+  const acc=S.user?svcAccess(s.id):{ok:false};
+  const gate=!S.user?`<div class="card p-8 text-center"><p class="text-zinc-300 mb-5">Zaloguj się, aby korzystać z tej usługi.</p><button class="btn glow" onclick="openAuth()">Zaloguj się / Zarejestruj</button></div>`:!acc.ok?lockCard(s):'<div id="tool"></div>';
+  const status=S.user&&acc.ok?`<div class="pill bg-emerald-500/15 text-emerald-300 inline-block mb-5">${acc.admin?'Dostęp administratora':acc.expiresAt?`Dostęp aktywny · ${daysLeft(acc.expiresAt)} dni`:'Dostęp aktywny · bez limitu'}</div>`:'';
+  const faq=s.faq?.length?`<div class="card p-7 mb-6"><h2 class="font-semibold mb-1">Najczęstsze pytania</h2><div>${s.faq.map(f=>`<details class="faq"><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}</div></div>`:'';
+  return `<div class="pt-10 rise"><button class="text-sm text-zinc-400 hover:text-white transition mb-8" onclick="go('home')">← Wszystkie usługi</button>
+  <div class="flex items-center gap-5"><div class="ico glow !w-16 !h-16">${s.icon}</div><h1 class="text-4xl sm:text-5xl font-black tracking-tight">${s.name}</h1></div>
+  <div class="card p-7 mt-8 mb-6"><h2 class="font-semibold mb-2">Co robi ta usługa</h2><p class="text-zinc-400 leading-relaxed max-w-2xl">${s.long}</p>
+  <div class="flex flex-wrap gap-2 mt-5">${s.features.map(f=>`<span class="pill bg-white/5 border border-white/10 text-zinc-300 !text-xs">${f}</span>`).join('')}</div></div>${status}${gate}${s.faq?`<div class="mt-6"></div>`:''}${faq}</div>`;
+}
+function lockCard(s){return `<div class="card p-8 max-w-lg text-center"><div class="text-4xl mb-3" style="animation:float 3s ease-in-out infinite">🔒</div><h3 class="text-xl font-bold">Brak dostępu do „${s.name}"</h3>
+  <p class="text-zinc-400 text-sm mt-2">Admin musi nadać Ci dostęp do tej usługi, albo masz kod aktywacyjny? Wpisz go poniżej.</p>
+  <div class="flex gap-2 mt-6"><input id="act-code" class="inp" placeholder="Kod aktywacyjny"><button class="btn" onclick="redeem('${s.id}')">Aktywuj</button></div></div>`}
+async function redeem(sid){const code=$('act-code').value.trim();if(!code)return;
+  try{const r=await api(API.activate,{code,service:sid});
+    if(r.user)S.user={...S.user,...r.user};
+    else{S.user.services=S.user.services||{};S.user.services[r.service||sid]={active:true,expiresAt:r.expiresAt};S.user.active=true;S.user.expiresAt=S.user.expiresAt||r.expiresAt}
+    saveSession(!!store.get(SES));toast('Dostęp aktywowany');render()}catch(e){toast(e.message,1)}}
+
+/* ================= GUI BUILDER ================= */
+function renderGuiBuilder(v){
+  v.innerHTML=`<div class="card p-7 space-y-6 max-w-3xl">
+    <div><label class="text-sm text-zinc-300 mb-2 block">Link webhook</label><input id="gb-hook" class="inp" placeholder="https://discord.com/api/webhooks/..." value="${esc(store.get('mcs_hook',''))}"></div>
+    <div id="gb-drop" class="drop p-10 text-center cursor-pointer" tabindex="0"><input id="gb-file" type="file" accept=".jar" class="hidden">
+      <div class="mx-auto w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center mb-4 glow" style="color:rgb(var(--c))"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+      <p id="gb-name" class="font-semibold">Przeciągnij plik .jar tutaj</p><p id="gb-size" class="text-xs text-zinc-500 mt-1">lub kliknij, aby wybrać</p></div>
+    <div id="gb-prog" class="hidden"><div class="flex justify-between text-xs text-zinc-400 mb-2"><span id="gb-stage">Wysyłanie…</span><span id="gb-pct">0%</span></div>
+      <div class="h-2.5 rounded-full bg-white/5 overflow-hidden"><div id="gb-bar" class="bar h-full rounded-full" style="width:0"></div></div></div>
+    <div class="flex flex-wrap gap-3"><button id="gb-go" class="btn glow flex-1" disabled onclick="gbUpload()">Zbuduj GUI</button><button id="gb-dl" class="btn ghost hidden" onclick="gbDownload()">⬇ Pobierz wynik</button></div>
+    <p class="text-xs text-zinc-500">Poprzednie zlecenia znajdziesz w zakładce <button class="underline text-violet-300" onclick="go('zlecenia')">Moje zlecenia</button>.</p></div>`;
+  const d=$('gb-drop'),i=$('gb-file');d.onclick=()=>i.click();d.onkeydown=e=>{if(e.key==='Enter')i.click()};
+  ['dragover','dragenter'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.add('over')}));
+  ['dragleave','drop'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.remove('over')}));
+  d.addEventListener('drop',e=>pick(e.dataTransfer.files[0]));i.onchange=()=>pick(i.files[0]);$('gb-hook').oninput=e=>store.set('mcs_hook',e.target.value);
+}
+let gbFile=null,gbToken=null;
+function pick(f){if(!f)return;if(!/\.jar$/i.test(f.name))return toast('Dozwolone są tylko pliki .jar',1);
+  gbFile=f;$('gb-name').textContent=f.name;$('gb-size').textContent=(f.size/1048576).toFixed(2)+' MB';$('gb-go').disabled=false;$('gb-dl').classList.add('hidden')}
+function gbUpload(){
+  const hook=$('gb-hook').value.trim();if(!/^https?:\/\//i.test(hook))return toast('Podaj poprawny link webhook',1);
+  const fd=new FormData();fd.append('file',gbFile);fd.append('webhook',hook);
+  const x=new XMLHttpRequest();x.open('POST',API.upload);if(S.token)x.setRequestHeader('Authorization','Bearer '+S.token);
+  const set=(p,s)=>{$('gb-bar').style.width=p+'%';$('gb-pct').textContent=Math.round(p)+'%';if(s)$('gb-stage').textContent=s};
+  const fname=gbFile.name,fsize=gbFile.size;
+  $('gb-prog').classList.remove('hidden');$('gb-go').disabled=true;set(0,'Wysyłanie…');
+  x.upload.onprogress=e=>{if(e.lengthComputable)set(e.loaded/e.total*90)};x.upload.onload=()=>set(92,'Przetwarzanie…');
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}
+    if(x.status>=200&&x.status<300){gbToken=j.token||j.downloadToken||j.id;set(100,'Gotowe');$('gb-dl').classList.remove('hidden');toast('Plik gotowy do pobrania');
+      addOrder({id:Date.now().toString(36),token:gbToken||null,name:fname,size:fsize,at:Date.now(),svc:'gui-builder',dl:0,status:'ok'});checkAch()}
+    else{toast(j.error||j.message||'Błąd uploadu ('+x.status+')',1);$('gb-prog').classList.add('hidden');
+      addOrder({id:Date.now().toString(36),token:null,name:fname,size:fsize,at:Date.now(),svc:'gui-builder',dl:0,status:'error'})}$('gb-go').disabled=false};
+  x.onerror=()=>{toast('Brak połączenia z serwerem',1);$('gb-prog').classList.add('hidden');$('gb-go').disabled=false};x.send(fd);
+}
+function gbDownload(){if(gbToken)dlOrder(gbToken)}
+
+/* ================= HISTORIA ZLECEŃ ================= */
+const ordKey=()=>'mcs_o_'+S.user.nick.toLowerCase();
+const getOrders=()=>S.user?store.get(ordKey(),[]):[];
+const setOrders=l=>store.set(ordKey(),l.slice(0,100));
+function addOrder(o){if(!S.user)return;const l=getOrders();l.unshift(o);setOrders(l)}
+function dlOrder(token){
+  const a=document.createElement('a');a.href=API.download(token);a.download='';document.body.append(a);a.click();a.remove();
+  if(S.user){const l=getOrders(),o=l.find(x=>x.token===token);if(o){o.dl=(o.dl||0)+1;setOrders(l);if(view()==='zlecenia')drawOrders()}}
+}
+function delOrder(id){setOrders(getOrders().filter(o=>o.id!==id));drawOrders()}
+function clearOrders(){if(!getOrders().length)return;if(confirm('Wyczyścić całą historię zleceń z tej przeglądarki?')){setOrders([]);drawOrders()}}
+function viewOrders(){
+  if(!S.user)return needLogin('Zaloguj się, aby zobaczyć historię swoich zleceń.');
+  return `<div class="pt-10 rise">${backBtn()}<div class="flex flex-wrap items-end justify-between gap-3 mb-6"><div><h1 class="text-4xl font-black tracking-tight">Moje zlecenia</h1><p id="or-count" class="text-sm text-zinc-400 mt-1"></p></div><button class="btn ghost !py-2 text-sm" onclick="clearOrders()">Wyczyść historię</button></div><div id="or-list" class="space-y-3"></div></div>`;
+}
+function drawOrders(){
+  const box=$('or-list');if(!box)return;const l=getOrders();$('or-count').textContent=l.length?`${l.length} ${l.length===1?'zlecenie':'zleceń'}`:'';
+  box.innerHTML=l.length?l.map(o=>{const ok=o.status!=='error';
+    return `<div class="card !rounded-2xl p-4 flex items-center gap-4 flex-wrap"><div class="ico !w-11 !h-11 !rounded-xl flex-none">${ICON_GUI}</div>
+      <div class="min-w-0 flex-1"><div class="font-semibold truncate">${esc(o.name)}</div><div class="text-xs text-zinc-400 mt-0.5">${esc(svcName(o.svc))} · ${fmtSize(o.size)} · ${fmtDT(o.at)}${o.dl?` · pobrano ${o.dl}×`:''}</div></div>
+      <span class="pill ${ok?'bg-emerald-500/15 text-emerald-300':'bg-rose-500/15 text-rose-300'}">${ok?'Gotowe':'Błąd'}</span>
+      <div class="flex gap-2">${ok&&o.token?`<button class="btn !py-1.5 !px-3 text-xs" data-t="${esc(o.token)}" onclick="dlOrder(this.dataset.t)">⬇ Pobierz</button>`:''}<button class="btn ghost !py-1.5 !px-3 text-xs" data-i="${esc(o.id)}" onclick="delOrder(this.dataset.i)">Usuń</button></div></div>`}).join('')
+   :`<div class="card p-10 text-center"><div class="text-4xl mb-3">📦</div><p class="text-zinc-300">Nie masz jeszcze żadnych zleceń.</p><button class="btn glow mt-5" onclick="go('gui-builder')">Przejdź do GUI Builder</button></div>`;
+}
+async function syncOrders(){ /* opcjonalnie: dociąga historię z serwera i scala z lokalną */
+  try{const r=await api(API.orders,null,'GET'),srv=r.orders||(Array.isArray(r)?r:null);if(!srv)return;
+    const l=getOrders(),have=new Set(l.map(o=>o.token||o.id));
+    srv.forEach(o=>{const key=o.token||o.id;if(key&&!have.has(key))l.push({id:String(o.id||o.token),token:o.token||null,name:o.name||o.filename||'plik.jar',size:o.size||0,at:new Date(o.at||o.createdAt||Date.now()).getTime(),svc:o.svc||o.service||'gui-builder',dl:o.dl||0,status:o.status==='error'?'error':'ok'})});
+    l.sort((a,b)=>b.at-a.at);setOrders(l);drawOrders()}catch(e){}
+}
+
+/* ================= PANEL ADMINA ================= */
+let USERS=[],adTab='users',ADLOG=[];
+const LOGK='mcs_adminlog';
+const availableServices=()=>SERVICES.filter(s=>!s.soon);
+const svcName=id=>availableServices().find(s=>s.id===id)?.name||id;
+function logAdmin(action,details){const l=store.get(LOGK,[]);l.unshift({t:Date.now(),by:S.user?.nick||'?',action,details,src:'local'});store.set(LOGK,l.slice(0,200))}
+async function renderAdmin(v){
+  const svcOpts=availableServices().map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  v.innerHTML=`${backBtn()}<div class="card p-7">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div><h2 class="text-2xl font-extrabold tracking-tight">Panel admina</h2><p id="ad-count" class="text-sm text-zinc-400"></p></div>
+      <div class="flex gap-2"><button id="ad-t-users" class="chip !px-4 sel" onclick="showAdTab('users')">Użytkownicy</button><button id="ad-t-log" class="chip !px-4" onclick="showAdTab('log')">Log aktywności</button></div>
     </div>
-  </div>`;
+    <div id="ad-p-users">
+      <div class="flex flex-wrap gap-2 items-center mb-3">
+        <label class="text-xs text-zinc-500">Usługa:</label>
+        <select id="ad-svc" class="inp !py-2 !w-44 !text-sm">${svcOpts}</select>
+        <input id="ad-q" class="inp !py-2 !w-40" placeholder="Szukaj…" oninput="drawUsers()">
+        <button class="btn ghost !py-2 text-sm" onclick="makeToken()">+ Token</button>
+      </div>
+      <p class="text-xs text-zinc-500 mb-5">Dostęp i tokeny tworzone poniżej dotyczą tylko wybranej usługi — każda może mieć inny czas trwania.</p>
+      <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-left text-zinc-500"><tr><th class="pb-3 font-medium">Nick</th><th class="font-medium">Dostęp</th><th class="font-medium text-right">Akcje</th></tr></thead><tbody id="ad-body" class="divide-y divide-white/5"></tbody></table></div>
+      <div id="ad-tok" class="mt-6 hidden"></div>
+    </div>
+    <div id="ad-p-log" class="hidden">
+      <div class="flex flex-wrap gap-2 items-center mb-3"><input id="al-q" class="inp !py-2 !w-56" placeholder="Filtruj log…" oninput="drawAdLog()"><button class="btn ghost !py-2 text-sm" onclick="loadAdLog()">Odśwież</button><button class="btn ghost !py-2 text-sm" onclick="clearAdLog()">Wyczyść lokalny log</button></div>
+      <p id="al-note" class="hidden text-xs text-zinc-500 p-3 rounded-xl bg-white/5 border border-white/10 mb-4">Log serwera czeka na endpoint <code>GET /api/admin/log</code>. Poniżej widać tylko akcje wykonane z tej przeglądarki.</p>
+      <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-left text-zinc-500"><tr><th class="pb-3 font-medium">Czas</th><th class="font-medium">Admin</th><th class="font-medium">Akcja</th><th class="font-medium">Szczegóły</th></tr></thead><tbody id="al-body" class="divide-y divide-white/5"></tbody></table></div>
+    </div></div>`;
+  try{const r=await api(API.adminUsers,null,'GET');USERS=r.users||r}catch(e){toast(e.message,1);USERS=[]}drawUsers();
+  if(adTab==='log')showAdTab('log');
 }
-
-function bindAuth() {
-  document.getElementById('authForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    
-    try {
-      const form = new URLSearchParams();
-      form.append('username', email);
-      form.append('password', password);
-      const data = await api('/api/login', { method: 'POST', body: form });
-      token = data.access_token;
-      sessionStorage.setItem('mouse_token', token);
-      user = data.user;
-      render();
-    } catch (err) {
-      toast(err.message, 'err');
+function showAdTab(t){adTab=t;['users','log'].forEach(k=>{$('ad-p-'+k)?.classList.toggle('hidden',k!==t);$('ad-t-'+k)?.classList.toggle('sel',k===t)});if(t==='log')loadAdLog()}
+function drawUsers(){
+  const q=($('ad-q')?.value||'').toLowerCase(),list=USERS.filter(u=>u.nick.toLowerCase().includes(q));
+  $('ad-count').textContent=`${USERS.length} kont`;
+  $('ad-body').innerHTML=list.map(u=>{
+    let statusHtml;
+    if(u.services){
+      statusHtml=availableServices().map(s=>{const sv=u.services[s.id],ex=sv?.expiresAt&&new Date(sv.expiresAt)<new Date(),ok=sv?.active&&!ex,
+        cls=ok?'bg-emerald-500/15 text-emerald-300':'bg-amber-500/15 text-amber-300';
+        return `<span class="pill ${cls} mr-1 mb-1 inline-block">${esc(s.name)}: ${ok?(sv.expiresAt?daysLeft(sv.expiresAt)+'d':'∞'):'brak'}</span>`}).join('');
+    }else{
+      const ex=u.expiresAt&&new Date(u.expiresAt)<new Date(),st=!u.active?['Nieaktywny','bg-amber-500/15 text-amber-300']:ex?['Wygasł','bg-rose-500/15 text-rose-300']:['Aktywny','bg-emerald-500/15 text-emerald-300'];
+      statusHtml=`<span class="pill ${st[1]}">${st[0]}</span><span class="text-zinc-500 ml-2 text-xs">${fmtDate(u.expiresAt)}</span>`;
     }
+    const mail=u.email?`<div class="text-xs text-zinc-500 font-normal">${esc(u.email)}</div>`:'';
+    return `<tr class="hover:bg-white/[.03] transition"><td class="py-3 font-medium align-top">${esc(u.nick)}${u.isAdmin?' <span class="pill bg-violet-500/20 text-violet-300">admin</span>':''}${mail}</td><td class="align-top py-3">${statusHtml}</td><td class="text-right align-top py-3 whitespace-nowrap"><button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="grantUI(this.dataset.n)">Nadaj dostęp</button> <button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="resetPass(this.dataset.n)">Reset hasła</button></td></tr>`}).join('')||'<tr><td colspan="3" class="py-8 text-center text-zinc-500">Brak użytkowników</td></tr>';
+}
+function parseWhen(t){t=t.trim();const d=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(/^\d+$/.test(t))return{days:+t};if(d)return{until:`${d[3]}-${d[2].padStart(2,'0')}-${d[1].padStart(2,'0')}`};return null}
+function grantUI(nick){const svc=$('ad-svc').value;const m=prompt(`Dostęp do „${svcName(svc)}" dla ${nick}\nLiczba dni (np. 20) albo data (np. 15.12.2026). 0 = odbierz.`);if(m===null)return;
+  const w=parseWhen(m);if(!w)return toast('Zły format. Użyj liczby dni lub DD.MM.RRRR',1);
+  api(API.adminGrant,{nick,service:svc,...w}).then(()=>{logAdmin('nadanie dostępu',`${nick} · ${svcName(svc)} · ${m.trim()}`);toast(`Dostęp do „${svcName(svc)}" zaktualizowany`);renderAdmin($('main').firstChild)}).catch(e=>toast(e.message,1))}
+async function makeToken(){const svc=$('ad-svc').value;const m=prompt(`Token do „${svcName(svc)}" — ważność: liczba dni albo data DD.MM.RRRR`,'20');if(!m)return;const w=parseWhen(m);if(!w)return toast('Zły format',1);
+  try{const r=await api(API.adminToken,{service:svc,...w}),c=esc(r.code||r.token),b=$('ad-tok');b.classList.remove('hidden');logAdmin('token',`${svcName(svc)} · ${m.trim()}`);
+    b.innerHTML=`<div class="rise p-4 rounded-xl bg-violet-500/10 border border-violet-400/20 flex items-center justify-between gap-3"><div><div class="text-xs text-zinc-400">Nowy kod aktywacyjny · ${esc(svcName(svc))}</div><code class="text-lg font-bold" style="color:rgb(var(--c))">${c}</code></div><button class="btn ghost !py-2 text-sm" data-c="${c}" onclick="copyText(this.dataset.c)">Kopiuj</button></div>`}catch(e){toast(e.message,1)}}
+/* Reset hasła zamiast podglądu haseł: backend generuje hasło tymczasowe i zwraca je adminowi JEDEN raz. */
+async function resetPass(nick){
+  if(!confirm(`Wygenerować nowe hasło tymczasowe dla ${nick}? Stare hasło przestanie działać.`))return;
+  try{const r=await api(API.adminReset,{nick}),p=esc(r.password||r.tempPassword||r.token||''),b=$('ad-tok');b.classList.remove('hidden');logAdmin('reset hasła',nick);
+    b.innerHTML=`<div class="rise p-4 rounded-xl bg-violet-500/10 border border-violet-400/20 flex items-center justify-between gap-3"><div><div class="text-xs text-zinc-400">Hasło tymczasowe · ${esc(nick)} (pokazane tylko teraz)</div><code class="text-lg font-bold" style="color:rgb(var(--c))">${p}</code></div><button class="btn ghost !py-2 text-sm" data-c="${p}" onclick="copyText(this.dataset.c)">Kopiuj</button></div>`}
+  catch(e){toast(/Błąd (404|405|501)/.test(e.message)?'Reset hasła czeka na endpoint /api/admin/reset':e.message,1)}}
+async function loadAdLog(){
+  let remote=null;try{const r=await api(API.adminLog,null,'GET');remote=r.logs||r.log||(Array.isArray(r)?r:null)}catch(e){}
+  const local=store.get(LOGK,[]);
+  ADLOG=[...(remote||[]).map(x=>({t:new Date(x.t||x.time||x.at||x.createdAt||Date.now()).getTime(),by:x.by||x.admin||x.user||'?',action:x.action||x.type||'—',details:x.details||x.detail||x.message||'',src:'server'})),...local].sort((a,b)=>b.t-a.t);
+  $('al-note')?.classList.toggle('hidden',!!remote);drawAdLog();
+}
+function drawAdLog(){
+  const q=($('al-q')?.value||'').toLowerCase(),b=$('al-body');if(!b)return;
+  const l=ADLOG.filter(x=>!q||(x.by+' '+x.action+' '+x.details).toLowerCase().includes(q));
+  b.innerHTML=l.map(x=>`<tr class="hover:bg-white/[.03] transition"><td class="py-2.5 text-zinc-400 whitespace-nowrap align-top">${fmtDT(x.t)}</td><td class="align-top">${esc(x.by)}</td><td class="align-top"><span class="pill bg-violet-500/15 text-violet-300">${esc(x.action)}</span></td><td class="text-zinc-300 align-top">${esc(x.details)}</td></tr>`).join('')||'<tr><td colspan="4" class="py-8 text-center text-zinc-500">Brak wpisów</td></tr>';
+}
+function clearAdLog(){if(confirm('Wyczyścić lokalny log tej przeglądarki?')){store.set(LOGK,[]);loadAdLog()}}
+
+/* ================= AUTH ================= */
+let mode='login';
+function openAuth(){authMode('login');openModal('auth');setTimeout(()=>$('a-nick').focus(),150)}
+function authMode(m){mode=m;const r=m==='register';
+  [['t-login',!r],['t-reg',r]].forEach(([id,on])=>{const b=$(id);b.style.background=on?'rgb(var(--a)/.2)':'';b.style.color=on?'#fff':'#a1a1aa'});
+  $('a-email').classList.toggle('hidden',!r);$('a-pass2').classList.toggle('hidden',!r);$('a-terms-w').classList.toggle('hidden',!r);
+  $('a-rem-w').classList.toggle('hidden',r);$('a-forgot').classList.toggle('hidden',r);$('a-note').classList.toggle('hidden',!r);
+  const ref=store.get('mcs_ref',null);$('a-note').textContent='Nowe konto jest nieaktywne, dopóki admin go nie aktywuje lub nie wpiszesz kodu aktywacyjnego.'+(ref?` Zapraszający: ${ref}.`:'');
+  $('a-pass').autocomplete=r?'new-password':'current-password';
+  $('a-btn').textContent=r?'Utwórz konto':'Zaloguj się';$('a-err').textContent=''}
+async function submitAuth(){
+  const nick=$('a-nick').value.trim(),password=$('a-pass').value,err=$('a-err'),btn=$('a-btn'),reg=mode==='register',email=$('a-email').value.trim();err.textContent='';
+  if(nick.length<3)return err.textContent='Nick musi mieć min. 3 znaki';
+  if(reg&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return err.textContent='Podaj poprawny adres e-mail';
+  if(password.length<6)return err.textContent='Hasło musi mieć min. 6 znaków';
+  if(reg&&password!==$('a-pass2').value)return err.textContent='Hasła nie są takie same';
+  if(reg&&!$('a-terms').checked)return err.textContent='Zaakceptuj Regulamin i Politykę prywatności';
+  btn.disabled=true;btn.textContent='Chwila…';
+  try{const body={nick,password,action:mode,remember:$('a-rem').checked};
+    if(reg){body.email=email;body.consent=true;body.consentAt=new Date().toISOString();const ref=store.get('mcs_ref',null);if(ref)body.ref=ref}
+    const r=await api(API.login,body);
+    if(reg&&!r.token){toast('Konto utworzone. Czeka na aktywację.');authMode('login');return}
+    S.token=r.token;S.user=r.user||{nick,active:!!r.active,expiresAt:r.expiresAt,isAdmin:!!r.isAdmin};
+    saveSession($('a-rem').checked||reg);closeModal('auth');render()}
+  catch(e){err.textContent=e.message}finally{btn.disabled=false;btn.textContent=mode==='register'?'Utwórz konto':'Zaloguj się'}}
+/* --- zapomniane hasło (frontend; backend: POST /api/forgot {email}) --- */
+function openForgot(){closeModal('auth');$('fg-email').value=$('a-email').value||'';$('fg-msg').textContent='';openModal('forgot');setTimeout(()=>$('fg-email').focus(),150)}
+async function submitForgot(){
+  const email=$('fg-email').value.trim(),msg=$('fg-msg'),btn=$('fg-btn');msg.className='text-sm min-h-[1.25rem] text-rose-400';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){msg.textContent='Podaj poprawny adres e-mail';return}
+  btn.disabled=true;
+  try{await api(API.forgot,{email});msg.className='text-sm min-h-[1.25rem] text-emerald-300';msg.textContent='Jeśli konto z tym adresem istnieje, wysłaliśmy link do resetu hasła.'}
+  catch(e){msg.className='text-sm min-h-[1.25rem] text-amber-300';msg.textContent=/Błąd (404|405|501)/.test(e.message)?'Odzyskiwanie hasła będzie dostępne wkrótce.':e.message}
+  finally{btn.disabled=false}}
+/* --- Discord (przekierowanie; backend: GET /api/auth/discord → OAuth → powrót z ?dtoken=...) --- */
+function discordLogin(){
+  if(!DISCORD_READY)return toast('Logowanie przez Discord będzie dostępne wkrótce');
+  store.set('mcs_dc',{rem:$('a-rem').checked,at:Date.now()});
+  location.href=API.discord+'?redirect='+encodeURIComponent(location.origin+location.pathname);
+}
+function discordReturn(){
+  const p=new URLSearchParams(location.search),t=p.get('dtoken');if(!t)return;
+  history.replaceState(null,'',location.pathname+location.hash);S.token=t;
+  api(API.me,null,'GET').then(r=>{S.user=r.user||r;saveSession(!!store.get('mcs_dc',{rem:true}).rem);toast('Zalogowano przez Discord');render()}).catch(e=>{S.token=null;toast(e.message,1)});
+}
+
+/* ================= MODALE ================= */
+const openModal=n=>$('m-'+n).classList.add('on'),closeModal=n=>$('m-'+n).classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))});
+
+/* ================= WYGLĄD ================= */
+const THEMES={violet:['Violet','139 92 246','99 102 241','196 181 253'],neon:['Neon','217 70 239','34 211 238','244 114 182'],aurora:['Aurora','52 211 153','139 92 246','125 211 252'],sunset:['Sunset','251 113 133','168 85 247','253 186 116'],ocean:['Ocean','56 189 248','99 102 241','165 243 252'],blood:['Blood','239 68 68','124 58 237','252 165 165'],gold:['Gold','245 158 11','139 92 246','253 224 71'],mono:['Mono','161 161 170','113 113 122','244 244 245']};
+const BGS={blobs:'Płynne plamy',grid:'Siatka 3D',stars:'Gwiazdy',net:'Sieć',dots:'Kropki',void:'Pustka'};
+const SLIDERS=[['glow','Intensywność glow',0,100],['speed','Prędkość animacji',20,300]];
+const TOGGLES=[['anim','Animacje'],['wave','Falujący tytuł'],['spot','Światło za kursorem'],['tilt','Kafelki 3D przy najechaniu'],['grain','Ziarno filmowe'],['sound','Dźwięki']];
+const DEF={theme:'violet',bg:'blobs',glow:60,speed:100,anim:true,wave:true,spot:true,tilt:true,grain:false,sound:true};
+
+/* ---------- dźwięki (syntezowane, bez plików zewnętrznych) ---------- */
+const Snd=(()=>{
+  let ctx;
+  const ensure=()=>{try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}catch(e){return null}};
+  function tone(freq,dur=.12,type='sine',vol=.16,delay=0,glideTo){
+    if(!P.sound)return;const c=ensure();if(!c)return;
+    try{
+      const t0=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
+      o.type=type;o.frequency.setValueAtTime(freq,t0);
+      if(glideTo)o.frequency.exponentialRampToValueAtTime(glideTo,t0+dur);
+      g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+      o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+.03);
+    }catch(e){}
+  }
+  return{
+    pop:()=>tone(880,.08,'triangle',.15),
+    match:()=>{tone(587,.09,'sine',.15);tone(784,.11,'sine',.13,.07)},
+    miss:()=>tone(220,.16,'sine',.09,0,160),
+    fail:()=>tone(180,.26,'sawtooth',.11,0,70),
+    coin:()=>{tone(988,.06,'square',.09);tone(1318,.08,'square',.09,.06)},
+    buy:()=>{tone(784,.07,'sine',.14);tone(1175,.09,'sine',.12,.06)},
+    levelup:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.17,'sine',.16,i*.09))},
+    bell:()=>{tone(1318,.5,'sine',.1,0,760);tone(1760,.35,'sine',.06,.05)}
   };
+})();
+let P={...DEF,...store.get('mcs_prefs',{})};
+function applyPrefs(){
+  const t=THEMES[P.theme]||THEMES.violet,s=document.documentElement.style,b=document.body;
+  s.setProperty('--a',t[1]);s.setProperty('--b',t[2]);s.setProperty('--c',t[3]);s.setProperty('--glow',P.glow/100);s.setProperty('--sp',P.speed/100);
+  b.dataset.bg=P.bg;['wave','spot','grain'].forEach(k=>b.classList.toggle(k,P[k]));b.classList.toggle('noanim',!P.anim);
+  document.querySelectorAll('[data-th]').forEach(e=>e.classList.toggle('sel',e.dataset.th===P.theme));
+  document.querySelectorAll('[data-bgk]').forEach(e=>e.classList.toggle('sel',e.dataset.bgk===P.bg));
+  TOGGLES.forEach(([k])=>{const e=$('tg-'+k);if(e)e.checked=P[k]});SLIDERS.forEach(([k])=>{const e=$('sl-'+k);if(e)e.value=P[k]});
+  cvSync();
+}
+const setPref=(k,v)=>{P[k]=v;store.set('mcs_prefs',P);applyPrefs()};
+const resetPrefs=()=>{P={...DEF};store.set('mcs_prefs',P);applyPrefs()};
+function randomize(){const k=Object.keys(THEMES),g=Object.keys(BGS);P.theme=k[Math.random()*k.length|0];P.bg=g[Math.random()*g.length|0];store.set('mcs_prefs',P);applyPrefs()}
+$('themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<div class="chip !p-1.5" data-th="${k}" onclick="setPref('theme','${k}')"><div class="sw" style="background:linear-gradient(135deg,rgb(${t[1]}),rgb(${t[2]}),rgb(${t[3]}))"></div>${t[0]}</div>`).join('');
+$('bgs').innerHTML=Object.entries(BGS).map(([k,n])=>`<div class="chip" data-bgk="${k}" onclick="setPref('bg','${k}')">${n}</div>`).join('');
+$('sliders').innerHTML=SLIDERS.map(([k,n,mn,mx])=>`<div><div class="text-sm text-zinc-300 mb-2">${n}</div><input id="sl-${k}" type="range" min="${mn}" max="${mx}" oninput="setPref('${k}',+this.value)"></div>`).join('');
+$('toggles').innerHTML=TOGGLES.map(([k,n])=>`<label class="flex items-center justify-between text-sm text-zinc-300 cursor-pointer">${n}<input id="tg-${k}" type="checkbox" class="tg" onchange="setPref('${k}',this.checked)"></label>`).join('');
+
+/* ---------- canvas: gwiazdy / sieć ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');let pts=[],raf=0,mx=-999,my=-999;
+function cvResize(){cv.width=innerWidth;cv.height=innerHeight;pts=Array.from({length:Math.min(140,innerWidth/9|0)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.6+.4,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,t:Math.random()*6}))}
+function cvLoop(){
+  const sp=P.speed/100,col=(THEMES[P.theme]||THEMES.violet)[3].replace(/ /g,','),net=P.bg==='net';cx.clearRect(0,0,cv.width,cv.height);
+  for(const p of pts){p.t+=.02*sp;p.x+=p.vx*sp;p.y+=(net?p.vy:-Math.abs(p.vy)-.05)*sp;
+    if(p.x<0)p.x=cv.width;if(p.x>cv.width)p.x=0;if(p.y<0)p.y=cv.height;if(p.y>cv.height)p.y=0;
+    cx.fillStyle=`rgba(${col},${net?.7:.35+.5*Math.sin(p.t)**2})`;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();}
+  if(net)for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const a=pts[i],b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<120){cx.strokeStyle=`rgba(${col},${.35*(1-d/120)})`;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}}
+  if(net)for(const p of pts){const d=Math.hypot(p.x-mx,p.y-my);if(d<150){cx.strokeStyle=`rgba(${col},${.6*(1-d/150)})`;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(mx,my);cx.stroke()}}
+  raf=requestAnimationFrame(cvLoop);
+}
+function cvSync(){cancelAnimationFrame(raf);if((P.bg==='stars'||P.bg==='net')&&P.anim){cvResize();cvLoop()}else if(P.bg==='stars'||P.bg==='net'){cvResize();cvLoop();setTimeout(()=>cancelAnimationFrame(raf),60)}}
+addEventListener('resize',()=>{if(P.bg==='stars'||P.bg==='net')cvResize()});
+
+/* ---------- kursor: światło + tilt kafelków ---------- */
+addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;const s=document.documentElement.style;s.setProperty('--mx',mx+'px');s.setProperty('--my',my+'px');
+  const t=e.target.closest?.('.tile:not(.soon)');
+  document.querySelectorAll('.tile.t-on').forEach(x=>{if(x!==t){x.style.transform='';x.classList.remove('t-on')}});
+  if(!t)return;const r=t.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+  t.style.setProperty('--px',px*100+'%');t.style.setProperty('--py',py*100+'%');
+  if(P.tilt&&P.anim){t.classList.add('t-on');t.style.transform=`perspective(800px) rotateX(${(.5-py)*8}deg) rotateY(${(px-.5)*8}deg) translateY(-4px)`}
+});
+
+/* ================= GRY / PROFIL / SKLEP ================= */
+const GAMES={whack:{n:'Łap Prezenty',i:'🎁',d:'Łap spadające prezenty, zanim znikną · 20 sekund'},mem:{n:'Świąteczna Pamięć',i:'🔔',d:'Odnajdź wszystkie ozdobne pary'},snake:{n:'Zimowy Korowód',i:'🦌',d:'Zbieraj bombki, nie wpadnij na siebie'}};
+const TY={frame:'Ramki',badge:'Odznaki',aura:'Aury',title:'Tytuły',color:'Kolory nicku',tag:'Tagi'};
+const ITEMS=[
+{id:'f-gold',t:'frame',n:'Złota ramka',p:150,l:1},{id:'f-xmas',t:'frame',n:'Świąteczny wieniec',p:350,l:2},{id:'f-ice',t:'frame',n:'Lodowy pierścień',p:300,l:3},{id:'f-neon',t:'frame',n:'Neonowy ring',p:400,l:4},{id:'f-fire',t:'frame',n:'Płomienie',p:600,l:6},{id:'f-rgb',t:'frame',n:'Tęczowy ring',p:1000,l:10},
+{id:'b-mouse',t:'badge',n:'Myszka',v:'🐭',p:80,l:1},{id:'b-tree',t:'badge',n:'Choinka',v:'🎄',p:120,l:1},{id:'b-snow',t:'badge',n:'Bałwanek',v:'⛄',p:150,l:2},{id:'b-bolt',t:'badge',n:'Błyskawica',v:'⚡',p:200,l:2},{id:'b-deer',t:'badge',n:'Renifer',v:'🦌',p:250,l:3},{id:'b-fire',t:'badge',n:'Ogień',v:'🔥',p:300,l:4},{id:'b-star',t:'badge',n:'Gwiazda',v:'⭐',p:500,l:5},{id:'b-crown',t:'badge',n:'Korona',v:'👑',p:700,l:7},{id:'b-gem',t:'badge',n:'Diament',v:'💎',p:1200,l:10},
+{id:'au-v',t:'aura',n:'Fioletowa aura',p:250,l:2},{id:'au-c',t:'aura',n:'Cyjanowa aura',p:450,l:5},{id:'au-g',t:'aura',n:'Złota aura',p:800,l:8},
+{id:'t-new',t:'title',n:'Łowca okazji',v:'Łowca okazji',p:100,l:1},{id:'t-santa',t:'title',n:'Pomocnik Mikołaja',v:'Pomocnik Mikołaja',p:250,l:2},{id:'t-gui',t:'title',n:'Mistrz GUI',v:'Mistrz GUI',p:400,l:4},{id:'t-vip',t:'title',n:'Mouse VIP',v:'Mouse VIP',p:900,l:8},
+{id:'nc-gold',t:'color',n:'Złoty nick',p:200,l:2},{id:'nc-neon',t:'color',n:'Neonowy nick',p:500,l:5},{id:'nc-rgb',t:'color',n:'Tęczowy nick',p:1100,l:9},
+{id:'tag-mouse',t:'tag',n:'Tag [MOUSE]',v:'MOUSE',c:'#f472b6',p:120,l:1},{id:'tag-gui',t:'tag',n:'Tag [GUI]',v:'GUI',c:'#a78bfa',p:150,l:2},{id:'tag-xmas',t:'tag',n:'Tag [XMAS]',v:'XMAS',c:'#f87171',p:200,l:1},{id:'tag-vip',t:'tag',n:'Tag [VIP]',v:'VIP',c:'#fde047',p:300,l:3},{id:'tag-pro',t:'tag',n:'Tag [PRO]',v:'PRO',c:'#22d3ee',p:450,l:5},{id:'tag-og',t:'tag',n:'Tag [OG]',v:'OG',c:'#34d399',p:800,l:7}];
+
+/* ---------- rangi (poziom lub status) ---------- */
+const RANKS=[[20,'Legenda','bg-amber-400/20 text-amber-300'],[15,'Elita','bg-fuchsia-500/20 text-fuchsia-300'],[10,'Weteran','bg-sky-500/20 text-sky-300'],[5,'Łowca','bg-emerald-500/15 text-emerald-300'],[1,'Rekrut','bg-white/10 text-zinc-300']];
+function rankPill(level,u){
+  if(u?.isAdmin)return `<span class="pill bg-violet-500/25 text-violet-200">★ Admin</span>`;
+  const r=RANKS.find(x=>level>=x[0])||RANKS[RANKS.length-1];return `<span class="pill ${r[2]}">${r[1]}</span>`}
+
+/* ---------- osiągnięcia (liczone z istniejących danych) ---------- */
+const ACH_REWARD=25;
+const doneOrders=()=>getOrders().filter(o=>o.status!=='error').length;
+const ACH=[
+{id:'first',i:'📦',n:'Pierwsze zlecenie',d:'Użyj dowolnej usługi',g:()=>[doneOrders(),1]},
+{id:'five',i:'🗂️',n:'Stały klient',d:'Wykonaj 5 zleceń',g:()=>[doneOrders(),5]},
+{id:'streak3',i:'📅',n:'Trzy dni z rzędu',d:'Odbierz codzienny bonus 3 dni pod rząd',g:()=>[PR.stats.maxStreak,3]},
+{id:'streak7',i:'🔥',n:'Tydzień z MoUsE',d:'Odbierz codzienny bonus 7 dni pod rząd',g:()=>[PR.stats.maxStreak,7]},
+{id:'lvl5',i:'⭐',n:'Poziom 5',d:'Osiągnij 5. poziom',g:()=>[lv(PR.xp).l,5]},
+{id:'lvl10',i:'🏆',n:'Poziom 10',d:'Osiągnij 10. poziom',g:()=>[lv(PR.xp).l,10]},
+{id:'games10',i:'🎮',n:'Gracz',d:'Zagraj w 10 gier',g:()=>[PR.stats.games,10]},
+{id:'buy',i:'🛍️',n:'Pierwszy zakup',d:'Kup dowolną ozdobę w sklepie',g:()=>[PR.owned.length,1]},
+{id:'collector',i:'💎',n:'Kolekcjoner',d:'Posiadaj 5 ozdób',g:()=>[PR.owned.length,5]},
+{id:'spender',i:'💸',n:'Hojny klient',d:'Wydaj łącznie 1000 monet',g:()=>[PR.spent,1000]},
+{id:'friend',i:'🤝',n:'Nie sam',d:'Dodaj pierwszego znajomego',g:()=>[PR.friends.length,1]},
+{id:'ref',i:'📣',n:'Ambasador',d:'Zaproś pierwszą osobę linkiem',g:()=>[PR.refs.count,1]},
+{id:'xmas',i:'🎄',n:'Świąteczny duch',d:'Zagraj w grę podczas eventu',g:()=>[PR.stats.xmas,1]}];
+function checkAch(){
+  if(!S.user||!PR)return;let n=0;
+  for(const a of ACH){if(PR.ach[a.id])continue;const[c,m]=a.g();
+    if(c>=m){PR.ach[a.id]=Date.now();PR.coins+=ACH_REWARD;n++;setTimeout(()=>{toast(`🏅 Osiągnięcie: ${a.n} · +${ACH_REWARD} 🪙`);Snd.levelup()},300*n)}}
+  if(n){saveProf();bar();if($('m-profile').classList.contains('on'))drawProfile()}
 }
 
-function viewDash() {
-  return `
-  <div class="min-h-screen">
-    <header class="border-b border-line bg-bg/80 backdrop-blur sticky top-0 z-20">
-      <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm anim-logo">M</div>
-          <span class="font-semibold">Mouse</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="text-sm text-zinc-400">${user?.email || ''}</span>
-          ${user?.role === 'admin' ? `<a href="#/admin" class="btn btn-g text-xs">Admin</a>` : ''}
-          <button onclick="logout()" class="btn btn-g text-xs">Wyloguj</button>
-        </div>
-      </div>
-    </header>
-    
-    <main class="max-w-5xl mx-auto px-4 py-12 anim-card">
-      <h1 class="text-3xl font-semibold mb-2">Przetwarzanie plików</h1>
-      <p class="text-zinc-400 text-sm mb-8">Wrzuć plik .jar + swój webhook Discord</p>
-      
-      ${user?.status !== 'active' ? `
-        <div class="card p-5 mb-6 border border-amber-500/30 bg-amber-500/5">
-          <p class="text-amber-200 font-medium mb-1">Konto nieaktywne</p>
-          <p class="text-sm text-zinc-400 mb-4">Wpisz kod aktywacyjny, żeby odblokować upload.</p>
-          <div class="flex gap-2">
-            <input id="actCode" class="inp flex-1" placeholder="MOUSE-XXXXXXXX">
-            <button onclick="activate()" class="btn btn-p">Aktywuj</button>
-          </div>
-        </div>
-      ` : ''}
-      
-      <div class="card p-8">
-        <div class="mb-6">
-          <label class="text-xs text-zinc-400 mb-1 block">Twój webhook Discord</label>
-          <input id="webhook" class="inp" placeholder="https://discord.com/api/webhooks/...">
-        </div>
-        
-        <div id="dropzone" class="border-2 border-dashed border-zinc-700 rounded-2xl p-12 text-center cursor-pointer hover:border-violet-500 transition">
-          <input type="file" id="fileInput" accept=".jar" class="hidden">
-          <p class="text-lg font-medium mb-1">Przeciągnij plik .jar tutaj</p>
-          <p class="text-sm text-zinc-500">lub kliknij, żeby wybrać</p>
-        </div>
-        
-        <div id="progress" class="hidden mt-6">
-          <div class="flex justify-between text-sm mb-2">
-            <span id="progText">Przetwarzanie...</span>
-            <span id="progPercent">0%</span>
-          </div>
-          <div class="h-2 bg-zinc-800 rounded-full overflow-hidden">
-            <div id="progBar" class="h-full bg-gradient-to-r from-violet-500 to-indigo-500 transition-all" style="width:0%"></div>
-          </div>
-        </div>
-        
-        <div id="result" class="hidden mt-6 text-center">
-          <p class="text-emerald-400 font-medium mb-3">Gotowe!</p>
-          <a id="downloadBtn" class="btn btn-p" href="#">Pobierz plik</a>
-        </div>
-      </div>
-    </main>
-  </div>`;
+const DEFP={xp:0,coins:0,spent:0,owned:[],eq:{},avatar:null,best:{},daily:{last:'',streak:0},stats:{games:0,maxStreak:0,xmas:0},ach:{},friends:[],refs:{count:0,active:0}};
+let PR=null,pfF='all',pfTab='shop',dailyShown=false,syncT,refLoaded=false;
+const lv=x=>{let l=1,n=100;while(x>=n){x-=n;l++;n=100+(l-1)*40}return{l,cur:x,need:n}};
+function normProf(){
+  PR.eq={...(PR.eq||{})};PR.owned=[...(PR.owned||[])];PR.best={...(PR.best||{})};PR.daily={...DEFP.daily,...PR.daily};
+  PR.stats={...DEFP.stats,...PR.stats};PR.ach={...(PR.ach||{})};PR.friends=Array.isArray(PR.friends)?[...PR.friends]:[];PR.refs={...DEFP.refs,...PR.refs};PR.spent=+PR.spent||0}
+function loadProf(){const k='mcs_p_'+S.user.nick.toLowerCase();PR={...DEFP,...store.get(k,{}),_k:k,_n:S.user.nick};normProf();
+  api(API.profile,null,'GET').then(r=>{if(r?.profile&&r.profile.xp>PR.xp){Object.assign(PR,r.profile,{_k:k,_n:S.user.nick});normProf();saveProf(1);bar()}}).catch(()=>{});
+  setTimeout(checkAch,1500)}
+function saveProf(quiet){store.set(PR._k,PR);if(quiet)return;clearTimeout(syncT);syncT=setTimeout(()=>api(API.profile,{profile:PR}).catch(()=>{}),1500)}
+const itm=id=>ITEMS.find(i=>i.id===id);
+function av(sz,eq,name,img){eq=eq||PR?.eq||{};name=name||PR?._n||'?';img=img===undefined?PR?.avatar:img;
+  const bd=eq.badge&&itm(eq.badge);
+  return `<div class="avw ${eq.frame&&itm(eq.frame)?eq.frame:''} ${eq.aura&&itm(eq.aura)?eq.aura:''}" style="--s:${sz}px"><div class="in">${img?`<img src="${esc(img)}" alt="">`:esc(name[0].toUpperCase())}</div>${bd?`<span class="bd">${bd.v}</span>`:''}</div>`}
+const tagH=eq=>{const t=eq?.tag&&itm(eq.tag);return t?`<span class="tag-x" style="--tc:${t.c}">[${t.v}]</span>`:''};
+const colorCls=eq=>{const c=eq?.color;return c&&itm(c)?c:''};
+const nameOf=u=>`${tagH(u.eq)}<span class="${colorCls(u.eq)}">${esc(u.nick)}</span>`;
+const nameH=()=>`${tagH(PR.eq)}<span class="${colorCls(PR.eq)}">${esc(PR._n)}</span>`;
+
+function bar(){
+  updateNav();
+  if(!S.user){PR=null;$('bar-r').innerHTML=DISC+`<span class="pill bg-white/5 text-zinc-400 hidden xl:block">Gość · bez XP</span><button class="btn glow !py-2.5" onclick="openAuth()">Zaloguj się / Zarejestruj</button>`;return}
+  const u=S.user;if(!PR||PR._n!==u.nick)loadProf();const L=lv(PR.xp);
+  const st=u.isAdmin?['Admin','bg-violet-500/20 text-violet-300']:isActive()?[u.expiresAt?`Aktywne · ${daysLeft(u.expiresAt)} dni`:'Aktywne','bg-emerald-500/15 text-emerald-300']:['Nieaktywne','bg-amber-500/15 text-amber-300'];
+  $('bar-r').innerHTML=`<button onclick="openProfile()" class="flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition">${av(34)}<div class="text-left leading-tight"><div class="text-xs font-semibold hidden sm:block">${nameH()}</div><div class="text-[11px] text-zinc-300">Lv ${L.l} · 🪙 ${PR.coins}</div><div class="h-1 w-16 rounded-full bg-white/10 overflow-hidden mt-1"><div class="bar h-full" style="width:${L.cur/L.need*100}%"></div></div></div></button>`+
+   `<span class="hidden xl:block">${rankPill(L.l,u)}</span><span class="pill ${st[1]} hidden lg:block">${st[0]}</span>`+(u.isAdmin?`<button class="btn ghost !py-2 !px-3 text-sm hidden sm:flex" onclick="go('admin')">Admin</button>`:'')+`<button class="btn ghost !py-2 !px-3 text-sm" onclick="logout()">Wyloguj</button>`;
+  setTimeout(checkDaily,1200);
 }
 
-function logout() {
-  token = null;
-  user = null;
-  sessionStorage.removeItem('mouse_token');
-  render();
+/* ---------- nagrody ---------- */
+function burst(){const x=innerWidth/2,y=innerHeight/2;for(let i=0;i<22;i++){const e=document.createElement('span'),a=Math.random()*6.28,d=90+Math.random()*170;e.textContent=['✨','🪙','⭐'][i%3];e.style.cssText=`position:fixed;left:${x}px;top:${y}px;z-index:99;pointer-events:none;font-size:20px;animation:burst .9s ease-out forwards;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px`;document.body.append(e);setTimeout(()=>e.remove(),1000)}}
+function lvlBanner(l){const b=document.createElement('div');b.className='lvlb';b.textContent='⬆ Poziom '+l+'!';document.body.append(b);burst();Snd.levelup();setTimeout(()=>b.remove(),2900)}
+function reward(xp,coins,k,score){const l0=lv(PR.xp).l;PR.xp+=xp;PR.coins+=coins;PR.stats.games++;if(xmasActive())PR.stats.xmas=1;const b=PR.best[k],ok=k==='mem'?(!b||score<b):score>(b||0);if(ok)PR.best[k]=score;saveProf();bar();const l1=lv(PR.xp).l;if(l1>l0)setTimeout(()=>lvlBanner(l1),400);checkAch();return l1>l0?l1:0}
+function finish(k,score,xp,coins,label){
+  stopGame();const mult=xmasActive()?XMAS_MULT:1;xp=Math.round(xp*mult);coins=Math.round(coins*mult);
+  let h=`<div class="text-5xl mb-2">${xp>=30?'🏆':'🎉'}</div><div class="font-bold text-lg">${label}</div>`;
+  if(mult>1)h+=`<div class="mt-2 flex justify-center"><span class="xmas-pill">❄ event ×${mult}</span></div>`;
+  if(S.user){const up=reward(xp,coins,k,score);h+=`<div class="mt-3 text-xl font-semibold">+${xp} XP · +${coins} 🪙</div>${up?`<div class="text-sm mt-1" style="color:rgb(var(--c))">Nowy poziom: ${up}!</div>`:''}<div class="text-xs text-zinc-500 mt-1">Rekord: ${PR.best[k]}</div>`}
+  else h+=`<p class="mt-3 text-zinc-300 text-sm">Jako gość nie zdobywasz XP. Zalogowany dostałbyś <b>+${xp} XP</b> i <b>+${coins} 🪙</b>.</p><button class="btn glow mt-4" onclick="closeModal('game');openAuth()">Zaloguj się</button>`;
+  h+=`<div class="flex gap-2 justify-center mt-5"><button class="btn !py-2 text-sm" onclick="playGame('${k}')">Zagraj ponownie</button><button class="btn ghost !py-2 text-sm" onclick="closeModal('game')">Zamknij</button></div>`;
+  const r=$('gm-res');r.classList.toggle('res-xmas',mult>1);r.innerHTML=h;r.classList.remove('hidden');r.classList.add('flex');
+}
+function checkDaily(){
+  if(dailyShown||!S.user||!PR||!store.get('mcs_cookie'))return;const t=new Date().toDateString();if(PR.daily.last===t)return;dailyShown=true;
+  const y=new Date(Date.now()-864e5).toDateString(),st=PR.daily.last===y?PR.daily.streak+1:1,mult=xmasActive()?XMAS_MULT:1,c=(20+Math.min(st,7)*10)*mult,xpAdd=15*mult,d=document.createElement('div');
+  d.className='card rise fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] p-4 flex items-center gap-4'+(mult>1?' res-xmas':'');
+  d.innerHTML=`<span class="text-3xl">🎁</span><div><div class="font-semibold text-sm">Codzienny bonus · seria ${st} dni${mult>1?' · ❄ ×2':''}</div><div class="text-xs text-zinc-400">+${c} 🪙 i +${xpAdd} XP</div></div><button class="btn !py-2 text-sm">Odbierz</button>`;
+  d.querySelector('button').onclick=()=>{const l0=lv(PR.xp).l;PR.daily={last:t,streak:st};PR.stats.maxStreak=Math.max(PR.stats.maxStreak,st);PR.coins+=c;PR.xp+=xpAdd;saveProf();bar();d.remove();burst();Snd.coin();const l1=lv(PR.xp).l;if(l1>l0)setTimeout(()=>lvlBanner(l1),500);checkAch()};
+  document.body.append(d);
 }
 
-async function activate() {
-  const code = document.getElementById('actCode').value;
-  try {
-    const form = new FormData();
-    form.append('code', code);
-    await api('/api/activate', { method: 'POST', body: form });
-    toast('Konto aktywowane!');
-    user.status = 'active';
-    render();
-  } catch (err) {
-    toast(err.message, 'err');
+/* ---------- gry ---------- */
+let G=null;
+function stopGame(){if(G?.stop)G.stop();G=null}
+function playGame(k){stopGame();$('gm-title').textContent=GAMES[k].i+' '+GAMES[k].n;const r=$('gm-res');r.classList.add('hidden');r.classList.remove('flex');$('gm-body').innerHTML='';openModal('game');({whack:gWhack,mem:gMem,snake:gSnake})[k]()}
+new MutationObserver(()=>{if(!$('m-game').classList.contains('on'))stopGame()}).observe($('m-game'),{attributes:true,attributeFilter:['class']});
+
+const GIFT_SVG='<svg viewBox="0 0 48 48" width="68%" height="68%"><rect x="6" y="20" width="36" height="22" rx="3" fill="#dc2626"/><rect x="6" y="20" width="36" height="8" fill="#b91c1c"/><rect x="20" y="20" width="8" height="22" fill="#facc15"/><rect x="6" y="20" width="36" height="22" rx="3" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="1"/><path d="M24 20c-5 0-7-4-7-7 0-2.5 2-4 4-4 2.5 0 3 3 3 5 0-2 .5-5 3-5 2 0 4 1.5 4 4 0 3-2 7-7 7Z" fill="#16a34a"/></svg>';
+const SPARK_SVG='<svg viewBox="0 0 48 48" width="62%" height="62%"><g fill="#facc15"><path d="M24 4l3 14 14 3-14 3-3 14-3-14-14-3 14-3Z"/></g></svg>';
+function gWhack(){
+  let t=20,sc=0,cur=-1,to;
+  $('gm-body').innerHTML=`<div class="flex justify-between text-sm mb-3"><span>Czas: <b id="wt">20</b> s</span><span>Złapane: <b id="ws">0</b> 🎁</span></div><div class="grid grid-cols-4 gap-2.5" id="wg">${Array.from({length:12},(_,i)=>`<button class="cell" data-i="${i}"></button>`).join('')}</div>`;
+  const cs=[...document.querySelectorAll('#wg .cell')];
+  const show=()=>{if(cur>=0)cs[cur].innerHTML='';cur=Math.random()*12|0;cs[cur].innerHTML=GIFT_SVG;cs[cur].classList.add('pop');to=setTimeout(show,Math.max(420,850-sc*18))};
+  $('wg').onclick=e=>{const c=e.target.closest('.cell');if(!c||+c.dataset.i!==cur)return;sc++;$('ws').textContent=sc;c.classList.remove('pop');c.innerHTML=SPARK_SVG;cur=-1;clearTimeout(to);to=setTimeout(show,120);Snd.pop()};
+  const iv=setInterval(()=>{$('wt').textContent=--t;if(t<=0)finish('whack',sc,Math.min(sc*2,40),Math.min(sc,25),sc+' prezentów')},1000);
+  show();G={stop(){clearInterval(iv);clearTimeout(to)}};
+}
+function gMem(){
+  const ic=['🎁','🔔','⭐','🍬','⛄','🧦','🦌','🎄'],dk=[...ic,...ic].sort(()=>Math.random()-.5),dn=[];let op=[],mv=0,fd=0,lk=false;
+  $('gm-body').innerHTML=`<div class="text-sm mb-3">Ruchy: <b id="mm">0</b></div><div class="grid grid-cols-4 gap-2.5" id="mg">${dk.map((_,i)=>`<button class="cell" data-i="${i}">❔</button>`).join('')}</div>`;
+  const cs=[...document.querySelectorAll('#mg .cell')];
+  $('mg').onclick=e=>{const b=e.target.closest('.cell');if(!b||lk)return;const i=+b.dataset.i;if(dn[i]||op.includes(i))return;b.textContent=dk[i];b.classList.add('up');op.push(i);
+    if(op.length<2)return;mv++;$('mm').textContent=mv;const[a,c]=op;
+    if(dk[a]===dk[c]){dn[a]=dn[c]=1;op=[];cs[a].classList.add('ok');cs[c].classList.add('ok');Snd.match();if(++fd===8)setTimeout(()=>finish('mem',mv,Math.max(10,Math.min(50,50-(mv-8)*2)),Math.max(5,Math.min(30,30-(mv-8))),mv+' ruchów'),500)}
+    else{lk=true;Snd.miss();setTimeout(()=>{[a,c].forEach(j=>{cs[j].textContent='❔';cs[j].classList.remove('up')});op=[];lk=false},700)}};
+  G={stop(){lk=true}};
+}
+function gSnake(){
+  const N=14,C=22,cv2=document.createElement('canvas');cv2.width=cv2.height=N*C;cv2.className='rounded-xl bg-black/40 border border-white/10 mx-auto';cv2.style.touchAction='none';
+  $('gm-body').innerHTML='<div class="text-sm mb-3">Bombki: <b id="sn">0</b> 🔴 <span class="text-zinc-500 text-xs ml-2">strzałki, WASD lub przesuń palcem</span></div>';$('gm-body').append(cv2);
+  const c=cv2.getContext('2d');let s=[{x:6,y:7},{x:5,y:7}],d={x:1,y:0},nd=d,sc=0,f=nf(),tk=0;
+  const SNCOL=['#dc2626','#16a34a'];
+  function nf(){let p;do{p={x:Math.random()*N|0,y:Math.random()*N|0}}while(s.some(q=>q.x===p.x&&q.y===p.y));return p}
+  function draw(){c.clearRect(0,0,N*C,N*C);
+    const bx=f.x*C+C/2,by=f.y*C+C/2,r=C/2-3;
+    c.fillStyle='#ef4444';c.beginPath();c.arc(bx,by,r,0,7);c.fill();
+    c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1.2;c.beginPath();c.arc(bx,by,r,-2.4,-0.7);c.stroke();
+    c.fillStyle='#facc15';c.fillRect(bx-1.5,f.y*C+1,3,5);
+    s.forEach((q,i)=>{c.fillStyle=SNCOL[i%2];c.beginPath();c.roundRect(q.x*C+1,q.y*C+1,C-2,C-2,6);c.fill();
+      if(i%2===0){c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.arc(q.x*C+C/2,q.y*C+C/2,2.2,0,7);c.fill()}})}
+  function step(){d=nd;const h={x:s[0].x+d.x,y:s[0].y+d.y};if(h.x<0||h.y<0||h.x>=N||h.y>=N||s.some(q=>q.x===h.x&&q.y===h.y)){Snd.fail();return finish('snake',sc,Math.min(sc*3,45),Math.min(sc*2,30),sc+' bombek')}
+    s.unshift(h);if(h.x===f.x&&h.y===f.y){sc++;$('sn').textContent=sc;f=nf();Snd.pop()}else s.pop();draw()}
+  const turn=m=>{if(m[0]!==-d.x||m[1]!==-d.y)nd={x:m[0],y:m[1]}};
+  const key=e=>{const m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];if(!m)return;e.preventDefault();turn(m)};
+  let t0;cv2.ontouchstart=e=>{t0=e.touches[0]};cv2.ontouchend=e=>{const t=e.changedTouches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;turn(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)])};
+  document.addEventListener('keydown',key);const iv=setInterval(step,120);draw();G={stop(){clearInterval(iv);document.removeEventListener('keydown',key)}};
+}
+
+/* ---------- profil i sklep ---------- */
+function openProfile(){if(!S.user)return openAuth();drawProfile();openModal('profile')}
+function drawProfile(){
+  const L=lv(PR.xp),eq=PR.eq,ttlItem=eq.title&&itm(eq.title),ttl=ttlItem?ttlItem.v:'Nowicjusz',mult=xmasActive()?XMAS_MULT:1;
+  const doneN=ACH.filter(a=>PR.ach[a.id]).length;
+  const left=`<div class="text-center sm:w-52 flex-none"><div class="flex justify-center">${av(110)}</div>
+    <div class="mt-4 font-bold text-lg">${nameH()}</div><div class="mt-1 flex justify-center">${rankPill(L.l,S.user)}</div><div class="text-xs text-zinc-400 mt-1.5">${esc(ttl)}</div><div class="mt-3 text-sm">Poziom <b>${L.l}</b></div>
+    <div class="h-2 rounded-full bg-white/10 overflow-hidden mt-1.5"><div class="bar h-full" style="width:${L.cur/L.need*100}%"></div></div><div class="text-xs text-zinc-500 mt-1">${L.cur}/${L.need} XP</div>
+    <div class="mt-3 text-xl">🪙 ${PR.coins}</div><button class="btn ghost !py-2 !px-3 text-xs mt-3" onclick="$('av-file').click()">Zmień zdjęcie</button><input id="av-file" type="file" accept="image/*" class="hidden" onchange="setAvatar(this.files[0])">
+    <div class="mt-4 text-xs text-zinc-500 space-y-0.5 text-left inline-block"><div>⭐ XP łącznie: ${PR.xp}</div><div>💸 Wydane: ${PR.spent} 🪙</div><div>🎮 Gry: ${PR.stats.games}</div><div>🔥 Najdłuższa seria: ${PR.stats.maxStreak} dni</div>${Object.entries(PR.best).filter(([k])=>GAMES[k]).map(([k,v])=>`<div>${GAMES[k].i} rekord: ${v}</div>`).join('')}</div></div>`;
+  const tabs=[['shop','Gry i sklep'],['ach',`Osiągnięcia ${doneN}/${ACH.length}`],['ref','Polecenia']];
+  const tabsH=`<div class="flex gap-2 flex-wrap mb-5">${tabs.map(([k,n])=>`<button class="chip !px-3.5 ${pfTab===k?'sel':''}" onclick="pfTab='${k}';drawProfile()">${n}</button>`).join('')}</div>`;
+  const body=pfTab==='ach'?profAch():pfTab==='ref'?profRef():profShop(L,mult);
+  $('pf-body').innerHTML=`<div class="flex flex-col sm:flex-row gap-6">${left}<div class="flex-1 min-w-0">${tabsH}${body}</div></div>`;
+}
+function profShop(L,mult){
+  const eq=PR.eq,list=ITEMS.filter(i=>pfF==='all'||i.t===pfF);
+  const card=i=>{const has=PR.owned.includes(i.id),on=eq[i.t]===i.id,lock=!has&&L.l<i.l,poor=!has&&!lock&&PR.coins<i.p;
+    const prev=i.t==='title'?`<span class="text-sm font-semibold">${i.v}</span>`:i.t==='color'?`<span class="font-bold ${i.id}">${esc(PR._n)}</span>`:i.t==='tag'?`<span class="text-sm">${tagH({tag:i.id})}<span class="font-semibold">${esc(PR._n)}</span></span>`:av(44,{...eq,[i.t]:i.id});
+    return `<div class="card !rounded-2xl p-3 text-center flex flex-col items-center gap-2 ${on?'!border-white/60':''}"><div class="h-12 flex items-center">${prev}</div><div class="text-xs font-medium">${i.n}</div>
+    <button class="btn ${has?'ghost':''} !py-1.5 !px-3 text-xs w-full" ${lock||poor?'disabled':''} onclick="shop('${i.id}')">${has?(on?'Zdejmij':'Załóż'):lock?'Poziom '+i.l:'Kup · '+i.p+' 🪙'}</button></div>`};
+  const games=Object.entries(GAMES).map(([k,x])=>`<button class="card !rounded-2xl p-4 flex items-center gap-3 hover:-translate-y-1 hover:border-white/20 transition text-left" onclick="playGame('${k}')"><span class="text-3xl">${x.i}</span><div class="min-w-0"><div class="font-semibold text-sm">${x.n}</div><div class="text-xs text-zinc-400 truncate">${x.d}</div></div></button>`).join('');
+  return `<div class="flex items-center gap-2 flex-wrap mb-3"><h3 class="text-sm font-semibold text-zinc-300">Gry</h3>${mult>1?'<span class="xmas-pill">❄ ×2 monet i XP do 10 stycznia</span>':''}</div>
+    <div class="grid sm:grid-cols-3 gap-3 mb-6">${games}</div>
+    <div class="flex gap-2 flex-wrap mb-4">${[['all','Wszystko'],...Object.entries(TY)].map(([k,n])=>`<button class="chip !px-3 ${pfF===k?'sel':''}" onclick="pfF='${k}';drawProfile()">${n}</button>`).join('')}</div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${list.map(card).join('')}</div>`;
+}
+function profAch(){
+  const done=ACH.filter(a=>PR.ach[a.id]).length;
+  return `<div class="text-sm text-zinc-400 mb-4">Odblokowano <b class="text-white">${done}/${ACH.length}</b> · każde osiągnięcie daje +${ACH_REWARD} 🪙</div><div class="grid sm:grid-cols-2 gap-3">${ACH.map(a=>{
+    const[c,m]=a.g(),ok=!!PR.ach[a.id],p=Math.min(100,c/m*100);
+    return `<div class="card !rounded-2xl p-4 flex gap-3 ${ok?'!border-white/40':'opacity-75'}"><div class="text-3xl ${ok?'':'grayscale'}">${a.i}</div><div class="min-w-0 flex-1"><div class="font-semibold text-sm">${a.n}</div><div class="text-xs text-zinc-400">${a.d}</div>
+      ${ok?`<div class="text-[11px] mt-2" style="color:rgb(var(--c))">Odblokowano ${fmtDate(PR.ach[a.id])}</div>`:`<div class="h-1.5 rounded-full bg-white/10 overflow-hidden mt-2"><div class="bar h-full" style="width:${p}%"></div></div><div class="text-[11px] text-zinc-500 mt-1">${Math.min(c,m)}/${m}</div>`}</div></div>`}).join('')}</div>`;
+}
+function shop(id){const it=itm(id),has=PR.owned.includes(id);
+  if(has)PR.eq[it.t]=PR.eq[it.t]===id?undefined:id;
+  else{if(lv(PR.xp).l<it.l)return toast('Wymagany poziom '+it.l,1);if(PR.coins<it.p)return toast('Za mało monet',1);PR.coins-=it.p;PR.spent+=it.p;PR.owned.push(id);PR.eq[it.t]=id;toast('Kupiono: '+it.n);burst();Snd.buy()}
+  saveProf();drawProfile();bar();checkAch()}
+function setAvatar(f){if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,128,128);PR.avatar=c.toDataURL('image/jpeg',.82);saveProf();drawProfile();bar();URL.revokeObjectURL(im.src)};im.onerror=()=>toast('Nie udało się wczytać zdjęcia',1);im.src=URL.createObjectURL(f)}
+
+/* ================= POLECENIA ================= */
+const REF_TIERS=[[1,'+100 🪙'],[3,'+300 🪙 i tag'],[10,'+1000 🪙 i rzadka ozdoba']]; /* tylko UI — realne nagrody przyznaje backend */
+const refLink=()=>location.origin+location.pathname+'?ref='+encodeURIComponent(S.user.refCode||S.user.nick);
+function profRef(){
+  if(!refLoaded){refLoaded=true;api(API.referrals,null,'GET').then(r=>{const c=r.count??r.invited,a=r.active??r.activated;if(c!=null){PR.refs={count:+c||0,active:+a||0};saveProf(1);checkAch();if(pfTab==='ref'&&$('m-profile').classList.contains('on'))drawProfile()}}).catch(()=>{})}
+  const n=PR.refs.count,link=refLink();
+  return `<h3 class="text-sm font-semibold text-zinc-300 mb-1">Twój link polecający</h3><p class="text-xs text-zinc-400 mb-3">Wyślij go znajomym. Gdy założą konto z Twojego linku, zaliczy Ci się polecenie.</p>
+  <div class="flex gap-2"><input id="ref-link" class="inp !py-2.5 text-sm" readonly value="${esc(link)}" onfocus="this.select()"><button class="btn !py-2 !px-4 text-sm" data-l="${esc(link)}" onclick="copyText(this.dataset.l)">Kopiuj</button><button class="btn ghost !py-2 !px-4 text-sm" data-l="${esc(link)}" onclick="shareRef(this.dataset.l)">Udostępnij</button></div>
+  <div class="grid grid-cols-2 gap-3 mt-5"><div class="card !rounded-2xl p-4 text-center"><div class="text-2xl font-extrabold">${PR.refs.count}</div><div class="text-xs text-zinc-400">Zaproszone osoby</div></div><div class="card !rounded-2xl p-4 text-center"><div class="text-2xl font-extrabold">${PR.refs.active}</div><div class="text-xs text-zinc-400">Aktywni klienci</div></div></div>
+  <h3 class="text-sm font-semibold text-zinc-300 mt-6 mb-3">Nagrody za polecenia</h3>
+  <div class="space-y-2">${REF_TIERS.map(([k,r])=>{const ok=n>=k;return `<div class="flex items-center gap-3 p-3 rounded-xl border ${ok?'border-emerald-400/40 bg-emerald-500/10':'border-white/10 bg-white/[.03]'}"><span class="text-xl">${ok?'✅':'🎁'}</span><div class="flex-1 text-sm">${k} ${k===1?'polecenie':'poleceń'}</div><div class="text-sm font-semibold">${r}</div></div>`}).join('')}</div>
+  <p class="text-[11px] text-zinc-500 mt-3">Liczniki i nagrody zostaną naliczone automatycznie po podłączeniu backendu (GET /api/referrals).</p>`;
+}
+function shareRef(l){const d={title:'MoUsE CheapSHOP',text:'Dołącz do MoUsE CheapSHOP — tanie narzędzia dla serwerów Minecraft!',url:l};if(navigator.share)navigator.share(d).catch(()=>{});else copyText(l)}
+
+/* ================= RANKING ================= */
+const RK=[['xp','XP','⭐'],['level','Level','🏆'],['coins','Monety','🪙'],['spent','Wydane','💸']];
+let rkType='xp';
+function viewRanking(){
+  return `<div class="pt-10 rise">${backBtn()}<h1 class="text-4xl font-black tracking-tight">Ranking graczy</h1><p class="text-sm text-zinc-400 mt-1">Najlepsi gracze MoUsE CheapSHOP w czterech topkach.</p>
+  <div class="flex gap-2 flex-wrap mt-6">${RK.map(([k,n,i])=>`<button class="chip !px-4 !py-2.5 ${rkType===k?'sel':''}" onclick="setRk('${k}')">${i} ${n}</button>`).join('')}</div>
+  <div id="rk-list" class="card p-3 sm:p-5 mt-6"></div></div>`;
+}
+function setRk(k){rkType=k;$('main').innerHTML=viewRanking();loadRanking()}
+const rkNorm=u=>{const xp=+u.xp||0;return{...u,nick:String(u.nick||u.name||'?'),xp,level:+u.level||lv(xp).l,coins:+u.coins||0,spent:+u.spent||0}};
+async function loadRanking(){
+  const box=$('rk-list');if(!box)return;
+  box.innerHTML=Array.from({length:5},()=>`<div class="flex items-center gap-3 p-3"><div class="sk w-6"></div><div class="w-10 h-10 rounded-full bg-white/5"></div><div class="flex-1 space-y-2"><div class="sk w-1/3"></div><div class="sk w-1/5"></div></div></div>`).join('');
+  const myType=rkType;let rows=null,live=false;
+  try{const r=await api(API.ranking(myType),null,'GET');rows=r.rows||r.users||r.ranking||(Array.isArray(r)?r:null);live=!!rows}catch(e){}
+  if(myType!==rkType||!$('rk-list'))return;
+  if(!rows){rows=S.user&&PR?[{nick:S.user.nick,xp:PR.xp,coins:PR.coins,spent:PR.spent,isAdmin:S.user.isAdmin,eq:PR.eq,avatar:PR.avatar}]:[]}
+  rows=rows.map(rkNorm).sort((a,b)=>b[myType]-a[myType]).slice(0,50);
+  const fmt=u=>myType==='level'?`Lv ${u.level}`:myType==='xp'?`${u.xp.toLocaleString('pl-PL')} XP`:`${u[myType].toLocaleString('pl-PL')} 🪙`;
+  const note=live?'':`<div class="text-xs text-zinc-400 p-3 rounded-xl bg-white/5 border border-white/10 mb-3">Ranking czeka na endpoint <code>GET /api/ranking?type=xp|level|coins|spent</code>. ${S.user?'Na razie widzisz tylko swoje dane lokalne.':'Zaloguj się, aby zobaczyć swoje dane.'}</div>`;
+  const skel=live?'':Array.from({length:4},()=>`<div class="flex items-center gap-3 p-3 opacity-50"><div class="w-8 text-center text-sm text-zinc-600">–</div><div class="w-10 h-10 rounded-full bg-white/5"></div><div class="flex-1 space-y-2"><div class="sk w-1/3"></div><div class="sk w-1/5"></div></div></div>`).join('');
+  box.innerHTML=note+rows.map((u,i)=>{const me=S.user&&u.nick.toLowerCase()===S.user.nick.toLowerCase();
+    return `<div class="flex items-center gap-3 p-3 rounded-2xl ${me?'bg-white/[.07] border border-white/15':'hover:bg-white/5'} transition"><div class="w-8 text-center font-bold ${i<3?'text-xl':'text-sm text-zinc-500'}">${['🥇','🥈','🥉'][i]||i+1}</div>${av(40,u.eq||{},u.nick,u.avatar||null)}
+    <div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${nameOf(u)}${me?' <span class="text-[11px] text-zinc-500">(Ty)</span>':''}</div><div class="mt-0.5">${rankPill(u.level,u)}</div></div>
+    <div class="text-right"><div class="font-bold">${fmt(u)}</div><div class="text-[11px] text-zinc-500">Lv ${u.level} · ${u.xp.toLocaleString('pl-PL')} XP</div></div></div>`}).join('')+skel;
+}
+
+/* ================= ZNAJOMI ================= */
+function viewFriends(){
+  if(!S.user)return needLogin('Zaloguj się, aby wyszukiwać graczy i dodawać znajomych.');
+  return `<div class="pt-10 rise">${backBtn()}<h1 class="text-4xl font-black tracking-tight">Znajomi</h1><p class="text-sm text-zinc-400 mt-1">Znajdź graczy po nicku i dodaj ich do swojej listy.</p>
+  <div class="card p-6 mt-6"><input id="fr-q" class="inp" placeholder="Szukaj gracza po nicku…" oninput="frInput()" autocomplete="off"><div id="fr-res" class="mt-3"></div></div>
+  <div class="card p-6 mt-5"><h2 class="font-semibold mb-3">Moi znajomi <span id="fr-count" class="text-zinc-500 font-normal text-sm"></span></h2><div id="fr-list"></div></div></div>`;
+}
+let frT;
+function frInput(){clearTimeout(frT);frT=setTimeout(frSearch,350)}
+function frRow(u){
+  const has=PR.friends.find(f=>f.nick.toLowerCase()===u.nick.toLowerCase()),known=u.xp!=null;
+  return `<div class="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition">${av(38,u.eq||{},u.nick,u.avatar||null)}<div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${nameOf(u)}</div>${known?`<div class="mt-0.5">${rankPill(lv(+u.xp||0).l,u)}</div>`:''}</div>
+  ${has?`<span class="pill ${has.status==='pending'?'bg-amber-500/15 text-amber-300':'bg-emerald-500/15 text-emerald-300'}">${has.status==='pending'?'Oczekuje':'Znajomy ✓'}</span>`:`<button class="btn !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="addFriend(this.dataset.n)">+ Dodaj</button>`}</div>`}
+async function frSearch(){
+  const inp=$('fr-q');if(!inp)return;const q=inp.value.trim(),box=$('fr-res');if(q.length<2){box.innerHTML='';return}
+  box.innerHTML='<div class="sk w-1/2 my-3"></div>';let users=null;
+  try{const r=await api(API.usersSearch(q),null,'GET');users=r.users||(Array.isArray(r)?r:null)}catch(e){}
+  if(!$('fr-q')||$('fr-q').value.trim()!==q)return;
+  if(!users){box.innerHTML=`<div class="text-xs text-zinc-400 p-3 rounded-xl bg-white/5 border border-white/10 mb-2">Wyszukiwarka graczy czeka na endpoint <code>GET /api/users/search?q=</code>. Do tego czasu możesz dodać gracza po dokładnym nicku.</div>`+frRow({nick:q});return}
+  users=users.filter(u=>u.nick&&u.nick.toLowerCase()!==S.user.nick.toLowerCase());
+  box.innerHTML=users.length?users.map(frRow).join(''):'<p class="text-sm text-zinc-500 p-2">Nie znaleziono graczy.</p>';
+}
+async function addFriend(nick){
+  nick=nick.trim();if(!nick)return;if(nick.toLowerCase()===S.user.nick.toLowerCase())return toast('To Twoje konto 🙂',1);
+  if(PR.friends.some(f=>f.nick.toLowerCase()===nick.toLowerCase()))return;
+  let st='pending';try{const r=await api(API.friendAdd,{nick});st=r.status||'friend'}catch(e){}
+  PR.friends.push({nick,at:Date.now(),status:st});saveProf();Snd.pop();toast(st==='friend'?'Dodano znajomego':'Zaproszenie zapisane (oczekuje)');checkAch();drawFriends();frSearch()}
+function removeFriend(nick){PR.friends=PR.friends.filter(f=>f.nick.toLowerCase()!==nick.toLowerCase());api(API.friendRemove,{nick}).catch(()=>{});saveProf();drawFriends();frSearch()}
+function drawFriends(){
+  const box=$('fr-list');if(!box)return;$('fr-count').textContent=PR.friends.length?`(${PR.friends.length})`:'';
+  box.innerHTML=PR.friends.length?PR.friends.map(f=>`<div class="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition">${av(38,{},f.nick,null)}<div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${esc(f.nick)}</div><div class="text-[11px] text-zinc-500">od ${fmtDate(f.at)}</div></div><span class="pill ${f.status==='pending'?'bg-amber-500/15 text-amber-300':'bg-emerald-500/15 text-emerald-300'}">${f.status==='pending'?'Oczekuje':'Znajomy'}</span><button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(f.nick)}" onclick="removeFriend(this.dataset.n)">Usuń</button></div>`).join(''):'<p class="text-sm text-zinc-500">Nie masz jeszcze znajomych. Wyszukaj kogoś powyżej.</p>';
+}
+
+/* ---------- śnieg (event świąteczny, do 10 stycznia) ---------- */
+function initSnow(){
+  if(!xmasActive()||!P.anim)return;
+  const n=innerWidth<640?12:20,wrap=$('snowfall');
+  for(let i=0;i<n;i++){
+    const f=document.createElement('span');f.className='flake';f.textContent=Math.random()>.5?'❄':'❅';
+    const size=10+Math.random()*14,left=Math.random()*100,dur=9+Math.random()*10,delay=-Math.random()*dur,drift=(Math.random()*60-30)+'px';
+    f.style.cssText=`left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;--drift:${drift}`;
+    wrap.append(f);
   }
 }
 
-function bindDash() {
-  const dz = document.getElementById('dropzone');
-  const fi = document.getElementById('fileInput');
-  
-  dz.onclick = () => fi.click();
-  fi.onchange = () => handleFile(fi.files[0]);
-  
-  dz.ondragover = e => { e.preventDefault(); dz.classList.add('border-violet-500'); };
-  dz.ondragleave = () => dz.classList.remove('border-violet-500');
-  dz.ondrop = e => {
-    e.preventDefault();
-    dz.classList.remove('border-violet-500');
-    handleFile(e.dataTransfer.files[0]);
-  };
-}
-
-async function handleFile(file) {
-  if (!file || !file.name.endsWith('.jar')) {
-    return toast('Tylko pliki .jar', 'err');
-  }
-  
-  const webhook = document.getElementById('webhook').value.trim();
-  if (!webhook.includes('discord.com/api/webhooks/') && !webhook.includes('discordapp.com/api/webhooks/')) {
-    return toast('Podaj poprawny webhook Discord', 'err');
-  }
-  
-  document.getElementById('progress').classList.remove('hidden');
-  document.getElementById('result').classList.add('hidden');
-  
-  let p = 0;
-  const bar = document.getElementById('progBar');
-  const percent = document.getElementById('progPercent');
-  const interval = setInterval(() => {
-    p = Math.min(p + 3, 90);
-    bar.style.width = p + '%';
-    percent.textContent = p + '%';
-  }, 100);
-  
-  try {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('webhook', webhook);
-    
-    const data = await api('/api/upload', { method: 'POST', body: form });
-    
-    clearInterval(interval);
-    bar.style.width = '100%';
-    percent.textContent = '100%';
-    
-    document.getElementById('result').classList.remove('hidden');
-    document.getElementById('downloadBtn').href = data.download + '?token=' + token;
-    document.getElementById('downloadBtn').onclick = (e) => {
-      e.preventDefault();
-      fetch(data.download, { headers: { Authorization: 'Bearer ' + token } })
-        .then(r => r.blob())
-        .then(blob => {
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = data.name;
-          a.click();
-        });
-    };
-    
-    toast('Plik gotowy');
-  } catch (err) {
-    clearInterval(interval);
-    toast(err.message, 'err');
-  }
-}
-
-function viewAdmin() {
-  return `
-  <div class="min-h-screen">
-    <header class="border-b border-line bg-bg/80 backdrop-blur sticky top-0 z-20">
-      <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm anim-logo">M</div>
-          <span class="font-semibold">Mouse — Admin</span>
-        </div>
-        <div class="flex gap-2">
-          <a href="#/" class="btn btn-g text-xs">Dashboard</a>
-          <button onclick="logout()" class="btn btn-g text-xs">Wyloguj</button>
-        </div>
-      </div>
-    </header>
-    
-    <main class="max-w-5xl mx-auto px-4 py-12 anim-card">
-      <h1 class="text-2xl font-semibold mb-6">Tworzenie kont</h1>
-      
-      <div class="card p-6 mb-8">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-          <div>
-            <label class="text-xs text-zinc-400 mb-1 block">Login (nick)</label>
-            <input id="newEmail" type="text" class="inp" placeholder="nick kupującego">
-          </div>
-          <div>
-            <label class="text-xs text-zinc-400 mb-1 block">Hasło</label>
-            <input id="newPassword" type="text" class="inp" placeholder="hasło">
-          </div>
-          <div>
-            <label class="text-xs text-zinc-400 mb-1 block">Dni</label>
-            <input id="newDays" type="number" value="30" min="1" class="inp">
-          </div>
-          <button onclick="createUser()" class="btn btn-p">Utwórz i aktywuj</button>
-        </div>
-      </div>
-      
-      <h1 class="text-2xl font-semibold mb-6">Generowanie kodów</h1>
-      
-      <div class="card p-6 mb-8">
-        <div class="flex gap-3 items-end">
-          <div>
-            <label class="text-xs text-zinc-400 mb-1 block">Ilość użyć</label>
-            <input id="codeUses" type="number" value="1" min="1" class="inp w-24">
-          </div>
-          <div>
-            <label class="text-xs text-zinc-400 mb-1 block">Notatka</label>
-            <input id="codeNote" class="inp" placeholder="opcjonalnie">
-          </div>
-          <button onclick="genCode()" class="btn btn-p">Generuj kod</button>
-        </div>
-        <div id="newCode" class="mt-4 hidden">
-          <p class="text-sm text-zinc-400">Nowy kod:</p>
-          <p id="codeValue" class="text-xl font-mono text-violet-400 mt-1"></p>
-        </div>
-      </div>
-      
-      <h2 class="text-lg font-semibold mb-4">Użytkownicy</h2>
-      <div class="card overflow-hidden">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b border-line text-zinc-500 text-left">
-              <th class="p-4">Login</th>
-              <th class="p-4">Status</th>
-              <th class="p-4">Rola</th>
-            </tr>
-          </thead>
-          <tbody id="usersTable"></tbody>
-        </table>
-      </div>
-    </main>
-  </div>`;
-}
-
-async function createUser() {
-  const email = document.getElementById('newEmail').value;
-  const password = document.getElementById('newPassword').value;
-  const days = document.getElementById('newDays').value || 30;
-  if (!email || !password) return toast('Wypełnij login i hasło', 'err');
-  try {
-    const form = new FormData();
-    form.append('email', email);
-    form.append('password', password);
-    form.append('days', days);
-    await api('/api/admin/create_user', { method: 'POST', body: form });
-    toast(`Konto aktywowane na ${days} dni`);
-    document.getElementById('newEmail').value = '';
-    document.getElementById('newPassword').value = '';
-    loadUsers();
-  } catch (err) {
-    toast(err.message, 'err');
-  }
-}
-
-async function genCode() {
-  try {
-    const form = new FormData();
-    form.append('uses', document.getElementById('codeUses').value);
-    form.append('note', document.getElementById('codeNote').value);
-    const data = await api('/api/admin/codes', { method: 'POST', body: form });
-    document.getElementById('newCode').classList.remove('hidden');
-    document.getElementById('codeValue').textContent = data.code;
-    toast('Kod wygenerowany');
-  } catch (err) {
-    toast(err.message, 'err');
-  }
-}
-
-async function loadUsers() {
-  try {
-    const users = await api('/api/admin/users');
-    const tbody = document.getElementById('usersTable');
-    tbody.innerHTML = users.map(u => `
-      <tr class="border-b border-line">
-        <td class="p-4">${u.email}</td>
-        <td class="p-4"><span class="badge ${u.status==='active'?'b-ok':u.status==='blocked'?'b-bad':'b-wait'}">${u.status}</span></td>
-        <td class="p-4">${u.role}</td>
-      </tr>
-    `).join('');
-  } catch {}
-}
-
-async function render() {
-  const app = document.getElementById('app');
-  
-  if (!token) {
-    app.innerHTML = viewAuth();
-    bindAuth();
-    return;
-  }
-  
-  if (!user) {
-    try {
-      user = await api('/api/me');
-    } catch {
-      token = null;
-      sessionStorage.removeItem('mouse_token');
-      return render();
-    }
-  }
-  
-  if (location.hash === '#/admin' && user.role === 'admin') {
-    app.innerHTML = viewAdmin();
-    loadUsers();
-  } else {
-    app.innerHTML = viewDash();
-    bindDash();
-  }
-}
-
-window.addEventListener('hashchange', render);
-render();
+/* ================= START ================= */
+(function(){const r=new URLSearchParams(location.search).get('ref');if(r){store.set('mcs_ref',r.slice(0,32));history.replaceState(null,'',location.pathname+location.hash)}})();
+$('yr').textContent=new Date().getFullYear();
+loadSession();applyPrefs();authMode('login');render();initSnow();cookieInit();pwaInit();discordReturn();
+if(xmasActive())document.addEventListener('pointerdown',()=>Snd.bell(),{once:true});
 </script>
 </body>
 </html>

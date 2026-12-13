@@ -188,7 +188,7 @@ details.faq p{padding:0 0 1rem;color:#a1a1aa;font-size:.9rem;line-height:1.65;ma
 <div id="snowfall" aria-hidden="true"></div>
 
 <!-- COOKIES -->
-<div id="cookie" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] w-[calc(100%-2rem)] max-w-2xl card p-4 flex-col sm:flex-row items-center gap-3">
+<div id="cookie" class="hidden flex fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] w-[calc(100%-2rem)] max-w-2xl card p-4 flex-col sm:flex-row items-center gap-3">
   <div class="text-sm text-zinc-300 flex-1">🍪 Używamy wyłącznie niezbędnych danych w przeglądarce (sesja, ustawienia wyglądu, postęp w grach). Szczegóły w <a href="#prywatnosc" class="underline text-violet-300">Polityce prywatności</a>.</div>
   <button class="btn !py-2 !px-5 text-sm flex-none" onclick="cookieOk()">Rozumiem</button>
 </div>
@@ -277,16 +277,19 @@ const API={login:'/api/login',upload:'/api/upload',activate:'/api/activate',
   friendAdd:'/api/friends/add',friendRemove:'/api/friends/remove',
   referrals:'/api/referrals',
   discord:'/api/auth/discord',me:'/api/me',
-  adminLog:'/api/admin/log',adminReset:'/api/admin/reset'};
+  adminLog:'/api/admin/log',adminReset:'/api/admin/reset',
+  adminDelete:'/api/admin/delete',adminBan:'/api/admin/ban',adminUnban:'/api/admin/unban',adminBans:'/api/admin/bans'};
 const DISCORD_READY=true; /* false = przycisk Discord pokaże tylko komunikat "wkrótce" zamiast przekierowania */
 const $=id=>document.getElementById(id);
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,e)=>{const t=document.createElement('div');t.className='toast'+(e?' !border-rose-500/40':'');t.textContent=m;$('toasts').append(t);setTimeout(()=>{t.style.opacity=0;t.style.transition='.4s';setTimeout(()=>t.remove(),400)},3200)};
 async function api(url,body,method='POST'){
-  const h={'Content-Type':'application/json'};if(S.token)h.Authorization='Bearer '+S.token;
+  const h={'Content-Type':'application/json'};if(S.token&&url!==API.login)h.Authorization='Bearer '+S.token;
   const r=await fetch(url,{method,headers:h,body:method==='GET'?undefined:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||j.message||'Błąd '+r.status);return j;
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&S.token&&url!==API.login)sessionExpired();
+  if(!r.ok)throw new Error(j.error||j.message||'Błąd '+r.status);return j;
 }
 const fmtDT=t=>new Date(t).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'});
 const fmtSize=b=>b>=1048576?(b/1048576).toFixed(2)+' MB':Math.max(1,Math.round((b||0)/1024))+' KB';
@@ -294,10 +297,18 @@ const backBtn=()=>`<button class="text-sm text-zinc-400 hover:text-white transit
 function copyText(t){const ok=()=>toast('Skopiowano');try{navigator.clipboard.writeText(t).then(ok).catch(()=>toast('Nie udało się skopiować',1))}catch{toast('Nie udało się skopiować',1)}}
 
 /* ================= SESJA ================= */
-const S={token:null,user:null},SES='mcs_session';
-function saveSession(rem){const d={token:S.token,user:S.user};rem?(store.set(SES,d),sessionStorage.removeItem(SES)):sessionStorage.setItem(SES,JSON.stringify(d))}
-function loadSession(){let d=store.get(SES);if(!d?.token){try{d=JSON.parse(sessionStorage.getItem(SES)||'null')}catch{d=null}}if(d?.token){S.token=d.token;S.user=d.user||null;return true}return false}
-function logout(){S.token=S.user=null;localStorage.removeItem(SES);sessionStorage.removeItem(SES);go('home');render()}
+const S={token:null,user:null,rem:true},SES='mcs_session';
+/* zapis sesji: zawsze czyści drugi magazyn, żeby stara sesja z localStorage nie wracała po odświeżeniu */
+function saveSession(rem){if(rem===undefined)rem=S.rem;S.rem=!!rem;const d={token:S.token,user:S.user};
+  if(S.rem){store.set(SES,d);sessionStorage.removeItem(SES)}else{sessionStorage.setItem(SES,JSON.stringify(d));localStorage.removeItem(SES)}}
+function loadSession(){let d=store.get(SES),loc=!!d?.token;if(!loc){try{d=JSON.parse(sessionStorage.getItem(SES)||'null')}catch{d=null}}if(d?.token){S.token=d.token;S.user=d.user||null;S.rem=loc;return true}return false}
+function resetUserState(){clearTimeout(syncT);PR=null;dailyShown=false;refLoaded=false;pfTab='shop';pfF='all';gbFile=null;gbToken=null;stopGame();$('daily')?.remove();document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))}
+function logout(){if(PR){clearTimeout(syncT);api(API.profile,{profile:PR}).catch(()=>{})}
+  S.token=S.user=null;localStorage.removeItem(SES);sessionStorage.removeItem(SES);resetUserState();go('home');render()}
+let expiring=false;
+function sessionExpired(){if(expiring||!S.token)return;expiring=true;S.token=S.user=null;localStorage.removeItem(SES);sessionStorage.removeItem(SES);resetUserState();toast('Sesja wygasła — zaloguj się ponownie',1);render();setTimeout(()=>{expiring=false},800)}
+/* odświeża dane użytkownika (dostęp, daty, uprawnienia) po wczytaniu zapisanej sesji */
+function refreshMe(){api(API.me,null,'GET').then(r=>{const u=r&&(r.user||r);if(u&&u.nick&&S.token){S.user={...S.user,...u};saveSession();render()}}).catch(()=>{})}
 const isActive=()=>{const u=S.user;if(!u)return false;if(u.isAdmin)return true;return u.active&&(!u.expiresAt||new Date(u.expiresAt)>new Date())};
 const fmtDate=d=>d?new Date(d).toLocaleDateString('pl-PL'):'bez limitu';
 const daysLeft=d=>Math.ceil((new Date(d)-Date.now())/864e5);
@@ -485,12 +496,12 @@ function viewService(s){
 }
 function lockCard(s){return `<div class="card p-8 max-w-lg text-center"><div class="text-4xl mb-3" style="animation:float 3s ease-in-out infinite">🔒</div><h3 class="text-xl font-bold">Brak dostępu do „${s.name}"</h3>
   <p class="text-zinc-400 text-sm mt-2">Admin musi nadać Ci dostęp do tej usługi, albo masz kod aktywacyjny? Wpisz go poniżej.</p>
-  <div class="flex gap-2 mt-6"><input id="act-code" class="inp" placeholder="Kod aktywacyjny"><button class="btn" onclick="redeem('${s.id}')">Aktywuj</button></div></div>`}
+  <div class="flex gap-2 mt-6"><input id="act-code" class="inp" placeholder="Kod aktywacyjny" onkeydown="if(event.key==='Enter')redeem('${s.id}')"><button class="btn" onclick="redeem('${s.id}')">Aktywuj</button></div></div>`}
 async function redeem(sid){const code=$('act-code').value.trim();if(!code)return;
   try{const r=await api(API.activate,{code,service:sid});
     if(r.user)S.user={...S.user,...r.user};
     else{S.user.services=S.user.services||{};S.user.services[r.service||sid]={active:true,expiresAt:r.expiresAt};S.user.active=true;S.user.expiresAt=S.user.expiresAt||r.expiresAt}
-    saveSession(!!store.get(SES));toast('Dostęp aktywowany');render()}catch(e){toast(e.message,1)}}
+    saveSession();toast('Dostęp aktywowany');render()}catch(e){toast(e.message,1)}}
 
 /* ================= GUI BUILDER ================= */
 function renderGuiBuilder(v){
@@ -520,6 +531,7 @@ function gbUpload(){
   $('gb-prog').classList.remove('hidden');$('gb-go').disabled=true;set(0,'Wysyłanie…');
   x.upload.onprogress=e=>{if(e.lengthComputable)set(e.loaded/e.total*90)};x.upload.onload=()=>set(92,'Przetwarzanie…');
   x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}
+    if(x.status===401){sessionExpired();return}
     if(x.status>=200&&x.status<300){gbToken=j.token||j.downloadToken||j.id;set(100,'Gotowe');$('gb-dl').classList.remove('hidden');toast('Plik gotowy do pobrania');
       addOrder({id:Date.now().toString(36),token:gbToken||null,name:fname,size:fsize,at:Date.now(),svc:'gui-builder',dl:0,status:'ok'});checkAch()}
     else{toast(j.error||j.message||'Błąd uploadu ('+x.status+')',1);$('gb-prog').classList.add('hidden');
@@ -533,8 +545,23 @@ const ordKey=()=>'mcs_o_'+S.user.nick.toLowerCase();
 const getOrders=()=>S.user?store.get(ordKey(),[]):[];
 const setOrders=l=>store.set(ordKey(),l.slice(0,100));
 function addOrder(o){if(!S.user)return;const l=getOrders();l.unshift(o);setOrders(l)}
-function dlOrder(token){
-  const a=document.createElement('a');a.href=API.download(token);a.download='';document.body.append(a);a.click();a.remove();
+async function fetchDownload(token,fallback){
+  if(!S.token){toast('Zaloguj się, aby pobrać plik',1);return false}
+  try{
+    const r=await fetch(API.download(token),{headers:{Authorization:'Bearer '+S.token}});
+    if(r.status===401){sessionExpired();return false}
+    const ct=r.headers.get('Content-Type')||'';
+    if(!r.ok||ct.includes('application/json')){let m='Błąd pobierania';try{const j=await r.json();m=j.error||j.message||m}catch{}toast(m,1);return false}
+    const blob=await r.blob(),cd=r.headers.get('Content-Disposition')||'';
+    let name=fallback||'wynik.jar';
+    const m=cd.match(/filename\*=UTF-8''([^;]+)/i)||cd.match(/filename="?([^";]+)"?/i);
+    if(m){try{name=decodeURIComponent(m[1])}catch{name=m[1]}}
+    const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    return true;
+  }catch(e){toast('Błąd pobierania',1);return false}
+}
+async function dlOrder(token){
+  if(!await fetchDownload(token,'wynik.jar'))return;
   if(S.user){const l=getOrders(),o=l.find(x=>x.token===token);if(o){o.dl=(o.dl||0)+1;setOrders(l);if(view()==='zlecenia')drawOrders()}}
 }
 function delOrder(id){setOrders(getOrders().filter(o=>o.id!==id));drawOrders()}
@@ -570,7 +597,7 @@ async function renderAdmin(v){
   v.innerHTML=`${backBtn()}<div class="card p-7">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
       <div><h2 class="text-2xl font-extrabold tracking-tight">Panel admina</h2><p id="ad-count" class="text-sm text-zinc-400"></p></div>
-      <div class="flex gap-2"><button id="ad-t-users" class="chip !px-4 sel" onclick="showAdTab('users')">Użytkownicy</button><button id="ad-t-log" class="chip !px-4" onclick="showAdTab('log')">Log aktywności</button></div>
+      <div class="flex gap-2"><button id="ad-t-users" class="chip !px-4 sel" onclick="showAdTab('users')">Użytkownicy</button><button id="ad-t-log" class="chip !px-4" onclick="showAdTab('log')">Log aktywności</button><button id="ad-t-bans" class="chip !px-4" onclick="showAdTab('bans')">Bany IP</button></div>
     </div>
     <div id="ad-p-users">
       <div class="flex flex-wrap gap-2 items-center mb-3">
@@ -587,11 +614,16 @@ async function renderAdmin(v){
       <div class="flex flex-wrap gap-2 items-center mb-3"><input id="al-q" class="inp !py-2 !w-56" placeholder="Filtruj log…" oninput="drawAdLog()"><button class="btn ghost !py-2 text-sm" onclick="loadAdLog()">Odśwież</button><button class="btn ghost !py-2 text-sm" onclick="clearAdLog()">Wyczyść lokalny log</button></div>
       <p id="al-note" class="hidden text-xs text-zinc-500 p-3 rounded-xl bg-white/5 border border-white/10 mb-4">Log serwera czeka na endpoint <code>GET /api/admin/log</code>. Poniżej widać tylko akcje wykonane z tej przeglądarki.</p>
       <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-left text-zinc-500"><tr><th class="pb-3 font-medium">Czas</th><th class="font-medium">Admin</th><th class="font-medium">Akcja</th><th class="font-medium">Szczegóły</th></tr></thead><tbody id="al-body" class="divide-y divide-white/5"></tbody></table></div>
+    </div>
+    <div id="ad-p-bans" class="hidden">
+      <div class="flex flex-wrap gap-2 items-center mb-3"><input id="ab-ip" class="inp !py-2 !w-56" placeholder="Adres IP do zbanowania" onkeydown="if(event.key==='Enter')manualBan()"><button class="btn ghost !py-2 text-sm" onclick="manualBan()">Zbanuj IP</button><button class="btn ghost !py-2 text-sm" onclick="loadBans()">Odśwież</button></div>
+      <p id="ab-note" class="hidden text-xs text-zinc-500 p-3 rounded-xl bg-white/5 border border-white/10 mb-4">Lista banów czeka na endpoint <code>GET /api/admin/bans</code> (oraz <code>POST /api/admin/ban</code> i <code>/api/admin/unban</code>).</p>
+      <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-left text-zinc-500"><tr><th class="pb-3 font-medium">IP</th><th class="font-medium">Powód</th><th class="font-medium">Kiedy</th><th class="font-medium text-right">Akcje</th></tr></thead><tbody id="ab-body" class="divide-y divide-white/5"></tbody></table></div>
     </div></div>`;
-  try{const r=await api(API.adminUsers,null,'GET');USERS=r.users||r}catch(e){toast(e.message,1);USERS=[]}drawUsers();
+  try{const r=await api(API.adminUsers,null,'GET');USERS=Array.isArray(r.users)?r.users:(Array.isArray(r)?r:[])}catch(e){toast(e.message,1);USERS=[]}drawUsers();
   if(adTab==='log')showAdTab('log');
 }
-function showAdTab(t){adTab=t;['users','log'].forEach(k=>{$('ad-p-'+k)?.classList.toggle('hidden',k!==t);$('ad-t-'+k)?.classList.toggle('sel',k===t)});if(t==='log')loadAdLog()}
+function showAdTab(t){adTab=t;['users','log','bans'].forEach(k=>{$('ad-p-'+k)?.classList.toggle('hidden',k!==t);$('ad-t-'+k)?.classList.toggle('sel',k===t)});if(t==='log')loadAdLog();if(t==='bans')loadBans()}
 function drawUsers(){
   const q=($('ad-q')?.value||'').toLowerCase(),list=USERS.filter(u=>u.nick.toLowerCase().includes(q));
   $('ad-count').textContent=`${USERS.length} kont`;
@@ -605,20 +637,44 @@ function drawUsers(){
       const ex=u.expiresAt&&new Date(u.expiresAt)<new Date(),st=!u.active?['Nieaktywny','bg-amber-500/15 text-amber-300']:ex?['Wygasł','bg-rose-500/15 text-rose-300']:['Aktywny','bg-emerald-500/15 text-emerald-300'];
       statusHtml=`<span class="pill ${st[1]}">${st[0]}</span><span class="text-zinc-500 ml-2 text-xs">${fmtDate(u.expiresAt)}</span>`;
     }
-    const mail=u.email?`<div class="text-xs text-zinc-500 font-normal">${esc(u.email)}</div>`:'';
-    return `<tr class="hover:bg-white/[.03] transition"><td class="py-3 font-medium align-top">${esc(u.nick)}${u.isAdmin?' <span class="pill bg-violet-500/20 text-violet-300">admin</span>':''}${mail}</td><td class="align-top py-3">${statusHtml}</td><td class="text-right align-top py-3 whitespace-nowrap"><button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="grantUI(this.dataset.n)">Nadaj dostęp</button> <button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="resetPass(this.dataset.n)">Reset hasła</button></td></tr>`}).join('')||'<tr><td colspan="3" class="py-8 text-center text-zinc-500">Brak użytkowników</td></tr>';
+    const ip=u.ip||u.lastIp||u.regIp||'';
+    const mail=(u.email?`<div class="text-xs text-zinc-500 font-normal">${esc(u.email)}</div>`:'')+(ip?`<div class="text-xs text-zinc-500 font-normal">IP: <span class="select-all">${esc(ip)}</span>${u.banned?' <span class="pill bg-rose-500/20 text-rose-300">zbanowany</span>':''}</div>`:'');
+    const me=S.user&&u.nick.toLowerCase()===S.user.nick.toLowerCase();
+    return `<tr class="hover:bg-white/[.03] transition"><td class="py-3 font-medium align-top">${esc(u.nick)}${u.isAdmin?' <span class="pill bg-violet-500/20 text-violet-300">admin</span>':''}${mail}</td><td class="align-top py-3">${statusHtml}</td><td class="text-right align-top py-3 whitespace-nowrap"><button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="grantUI(this.dataset.n)">Nadaj dostęp</button> <button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="resetPass(this.dataset.n)">Reset hasła</button>${ip?` <button class="btn ghost !py-1.5 !px-3 text-xs" data-i="${esc(ip)}" data-n="${esc(u.nick)}" onclick="banIp(this.dataset.i,this.dataset.n)">Banuj IP</button>`:''}${u.isAdmin||me?'':` <button class="btn ghost !py-1.5 !px-3 text-xs !text-rose-300" data-n="${esc(u.nick)}" onclick="deleteUser(this.dataset.n)">Usuń</button>`}</td></tr>`}).join('')||'<tr><td colspan="3" class="py-8 text-center text-zinc-500">Brak użytkowników</td></tr>';
 }
 function parseWhen(t){t=t.trim();const d=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(/^\d+$/.test(t))return{days:+t};if(d)return{until:`${d[3]}-${d[2].padStart(2,'0')}-${d[1].padStart(2,'0')}`};return null}
 function grantUI(nick){const svc=$('ad-svc').value;const m=prompt(`Dostęp do „${svcName(svc)}" dla ${nick}\nLiczba dni (np. 20) albo data (np. 15.12.2026). 0 = odbierz.`);if(m===null)return;
   const w=parseWhen(m);if(!w)return toast('Zły format. Użyj liczby dni lub DD.MM.RRRR',1);
   api(API.adminGrant,{nick,service:svc,...w}).then(()=>{logAdmin('nadanie dostępu',`${nick} · ${svcName(svc)} · ${m.trim()}`);toast(`Dostęp do „${svcName(svc)}" zaktualizowany`);renderAdmin($('main').firstChild)}).catch(e=>toast(e.message,1))}
 async function makeToken(){const svc=$('ad-svc').value;const m=prompt(`Token do „${svcName(svc)}" — ważność: liczba dni albo data DD.MM.RRRR`,'20');if(!m)return;const w=parseWhen(m);if(!w)return toast('Zły format',1);
-  try{const r=await api(API.adminToken,{service:svc,...w}),c=esc(r.code||r.token),b=$('ad-tok');b.classList.remove('hidden');logAdmin('token',`${svcName(svc)} · ${m.trim()}`);
+  try{const r=await api(API.adminToken,{service:svc,...w});if(!(r.code||r.token))return toast('Serwer nie zwrócił kodu',1);const c=esc(r.code||r.token),b=$('ad-tok');b.classList.remove('hidden');logAdmin('token',`${svcName(svc)} · ${m.trim()}`);
     b.innerHTML=`<div class="rise p-4 rounded-xl bg-violet-500/10 border border-violet-400/20 flex items-center justify-between gap-3"><div><div class="text-xs text-zinc-400">Nowy kod aktywacyjny · ${esc(svcName(svc))}</div><code class="text-lg font-bold" style="color:rgb(var(--c))">${c}</code></div><button class="btn ghost !py-2 text-sm" data-c="${c}" onclick="copyText(this.dataset.c)">Kopiuj</button></div>`}catch(e){toast(e.message,1)}}
+const apiMissing=e=>/^Błąd (404|405|501)$/.test(e.message);
+async function deleteUser(nick){
+  if(S.user&&nick.toLowerCase()===S.user.nick.toLowerCase())return toast('Nie możesz usunąć własnego konta',1);
+  if(!confirm(`Trwale usunąć konto ${nick}? Tej operacji nie można cofnąć.`))return;
+  try{await api(API.adminDelete,{nick});logAdmin('usunięcie konta',nick);toast('Konto usunięte: '+nick);renderAdmin($('main').firstChild)}
+  catch(e){toast(apiMissing(e)?'Usuwanie kont czeka na endpoint POST /api/admin/delete':e.message,1)}}
+async function banIp(ip,nick){
+  if(!ip)return;const reason=prompt(`Zbanować IP ${ip}${nick?` (konto ${nick})`:''}?\nPowód (opcjonalnie):`,'');if(reason===null)return;
+  try{await api(API.adminBan,{ip,nick:nick||undefined,reason:reason.trim()});logAdmin('ban IP',`${ip}${nick?' · '+nick:''}${reason.trim()?' · '+reason.trim():''}`);toast('Zbanowano IP '+ip);if(adTab==='bans')loadBans();else renderAdmin($('main').firstChild)}
+  catch(e){toast(apiMissing(e)?'Banowanie czeka na endpoint POST /api/admin/ban':e.message,1)}}
+function manualBan(){const ip=($('ab-ip').value||'').trim();if(!/^[0-9a-fA-F:.]{3,45}$/.test(ip))return toast('Podaj poprawny adres IP',1);banIp(ip,'');$('ab-ip').value=''}
+async function unbanIp(ip){
+  if(!confirm(`Odbanować IP ${ip}?`))return;
+  try{await api(API.adminUnban,{ip});logAdmin('odbanowanie IP',ip);toast('Odbanowano '+ip);loadBans()}
+  catch(e){toast(apiMissing(e)?'Odbanowanie czeka na endpoint POST /api/admin/unban':e.message,1)}}
+let BANS=[];
+async function loadBans(){
+  let rows=null;try{const r=await api(API.adminBans,null,'GET');rows=Array.isArray(r.bans)?r.bans:(Array.isArray(r)?r:null)}catch(e){}
+  BANS=rows||[];$('ab-note')?.classList.toggle('hidden',!!rows);drawBans()}
+function drawBans(){
+  const b=$('ab-body');if(!b)return;
+  b.innerHTML=BANS.map(x=>`<tr class="hover:bg-white/[.03] transition"><td class="py-2.5 font-medium align-top">${esc(x.ip)}${x.nick?`<div class="text-xs text-zinc-500 font-normal">${esc(x.nick)}</div>`:''}</td><td class="text-zinc-300 align-top">${esc(x.reason||'—')}</td><td class="text-zinc-400 whitespace-nowrap align-top">${x.at||x.createdAt?fmtDT(x.at||x.createdAt):'—'}</td><td class="text-right align-top"><button class="btn ghost !py-1.5 !px-3 text-xs" data-i="${esc(x.ip)}" onclick="unbanIp(this.dataset.i)">Odbanuj</button></td></tr>`).join('')||'<tr><td colspan="4" class="py-8 text-center text-zinc-500">Brak zbanowanych adresów IP</td></tr>'}
 /* Reset hasła zamiast podglądu haseł: backend generuje hasło tymczasowe i zwraca je adminowi JEDEN raz. */
 async function resetPass(nick){
   if(!confirm(`Wygenerować nowe hasło tymczasowe dla ${nick}? Stare hasło przestanie działać.`))return;
-  try{const r=await api(API.adminReset,{nick}),p=esc(r.password||r.tempPassword||r.token||''),b=$('ad-tok');b.classList.remove('hidden');logAdmin('reset hasła',nick);
+  try{const r=await api(API.adminReset,{nick});if(!(r.password||r.tempPassword||r.token))return toast('Serwer nie zwrócił hasła tymczasowego',1);const p=esc(r.password||r.tempPassword||r.token),b=$('ad-tok');b.classList.remove('hidden');logAdmin('reset hasła',nick);
     b.innerHTML=`<div class="rise p-4 rounded-xl bg-violet-500/10 border border-violet-400/20 flex items-center justify-between gap-3"><div><div class="text-xs text-zinc-400">Hasło tymczasowe · ${esc(nick)} (pokazane tylko teraz)</div><code class="text-lg font-bold" style="color:rgb(var(--c))">${p}</code></div><button class="btn ghost !py-2 text-sm" data-c="${p}" onclick="copyText(this.dataset.c)">Kopiuj</button></div>`}
   catch(e){toast(/Błąd (404|405|501)/.test(e.message)?'Reset hasła czeka na endpoint /api/admin/reset':e.message,1)}}
 async function loadAdLog(){
@@ -656,11 +712,15 @@ async function submitAuth(){
     if(reg){body.email=email;body.consent=true;body.consentAt=new Date().toISOString();const ref=store.get('mcs_ref',null);if(ref)body.ref=ref}
     const r=await api(API.login,body);
     const tok=r.access_token||r.accessToken||r.token||(r.data&&(r.data.access_token||r.data.token))||null;
+    if(reg)localStorage.removeItem('mcs_ref');
     if(reg&&!tok){toast('Konto utworzone. Czeka na aktywację.');authMode('login');return}
     if(!tok)throw new Error('Serwer nie zwrócił tokenu logowania');
-    S.token=tok;S.user=r.user||(r.data&&r.data.user)||{nick,active:!!r.active,expiresAt:r.expiresAt,isAdmin:!!r.isAdmin};
+    S.token=tok;S.user=r.user||(r.data&&r.data.user)||null;
+    if(!S.user||!S.user.nick){try{const m=await api(API.me,null,'GET');S.user=m.user||m}catch(e){}}
+    if(!S.token)throw new Error('Nie udało się zalogować, spróbuj ponownie');
+    if(!S.user||!S.user.nick)S.user={nick,active:!!r.active,expiresAt:r.expiresAt,isAdmin:!!r.isAdmin};
     saveSession($('a-rem').checked||reg);closeModal('auth');render()}
-  catch(e){err.textContent=e.message}finally{btn.disabled=false;btn.textContent=mode==='register'?'Utwórz konto':'Zaloguj się'}}
+  catch(e){err.textContent=e.message==='Błąd 401'?(reg?'Serwer odrzucił rejestrację (401). To błąd po stronie backendu — sprawdź trasę /api/login dla action=register.':'Nieprawidłowy nick lub hasło (401).'):e.message}finally{btn.disabled=false;btn.textContent=mode==='register'?'Utwórz konto':'Zaloguj się'}}
 /* --- zapomniane hasło (frontend; backend: POST /api/forgot {email}) --- */
 function openForgot(){closeModal('auth');$('fg-email').value=$('a-email').value||'';$('fg-msg').textContent='';openModal('forgot');setTimeout(()=>$('fg-email').focus(),150)}
 async function submitForgot(){
@@ -824,7 +884,7 @@ function saveProf(quiet){store.set(PR._k,PR);if(quiet)return;clearTimeout(syncT)
 const itm=id=>ITEMS.find(i=>i.id===id);
 function av(sz,eq,name,img){eq=eq||PR?.eq||{};name=name||PR?._n||'?';img=img===undefined?PR?.avatar:img;
   const bd=eq.badge&&itm(eq.badge);
-  return `<div class="avw ${eq.frame&&itm(eq.frame)?eq.frame:''} ${eq.aura&&itm(eq.aura)?eq.aura:''}" style="--s:${sz}px"><div class="in">${img?`<img src="${esc(img)}" alt="">`:esc(name[0].toUpperCase())}</div>${bd?`<span class="bd">${bd.v}</span>`:''}</div>`}
+  return `<div class="avw ${eq.frame&&itm(eq.frame)?eq.frame:''} ${eq.aura&&itm(eq.aura)?eq.aura:''}" style="--s:${sz}px"><div class="in">${img&&/^(data:image\/|https?:\/\/)/i.test(img)?`<img src="${esc(img)}" alt="">`:esc(name[0].toUpperCase())}</div>${bd?`<span class="bd">${bd.v}</span>`:''}</div>`}
 const tagH=eq=>{const t=eq?.tag&&itm(eq.tag);return t?`<span class="tag-x" style="--tc:${t.c}">[${t.v}]</span>`:''};
 const colorCls=eq=>{const c=eq?.color;return c&&itm(c)?c:''};
 const nameOf=u=>`${tagH(u.eq)}<span class="${colorCls(u.eq)}">${esc(u.nick)}</span>`;
@@ -845,6 +905,7 @@ function burst(){const x=innerWidth/2,y=innerHeight/2;for(let i=0;i<22;i++){cons
 function lvlBanner(l){const b=document.createElement('div');b.className='lvlb';b.textContent='⬆ Poziom '+l+'!';document.body.append(b);burst();Snd.levelup();setTimeout(()=>b.remove(),2900)}
 function reward(xp,coins,k,score){const l0=lv(PR.xp).l;PR.xp+=xp;PR.coins+=coins;PR.stats.games++;if(xmasActive())PR.stats.xmas=1;const b=PR.best[k],ok=k==='mem'?(!b||score<b):score>(b||0);if(ok)PR.best[k]=score;saveProf();bar();const l1=lv(PR.xp).l;if(l1>l0)setTimeout(()=>lvlBanner(l1),400);checkAch();return l1>l0?l1:0}
 function finish(k,score,xp,coins,label){
+  if(!$('m-game').classList.contains('on'))return;
   stopGame();const mult=xmasActive()?XMAS_MULT:1;xp=Math.round(xp*mult);coins=Math.round(coins*mult);
   let h=`<div class="text-5xl mb-2">${xp>=30?'🏆':'🎉'}</div><div class="font-bold text-lg">${label}</div>`;
   if(mult>1)h+=`<div class="mt-2 flex justify-center"><span class="xmas-pill">❄ event ×${mult}</span></div>`;
@@ -858,7 +919,7 @@ function checkDaily(){
   const y=new Date(Date.now()-864e5).toDateString(),st=PR.daily.last===y?PR.daily.streak+1:1,mult=xmasActive()?XMAS_MULT:1,c=(20+Math.min(st,7)*10)*mult,xpAdd=15*mult,d=document.createElement('div');
   d.className='card rise fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] p-4 flex items-center gap-4'+(mult>1?' res-xmas':'');
   d.innerHTML=`<span class="text-3xl">🎁</span><div><div class="font-semibold text-sm">Codzienny bonus · seria ${st} dni${mult>1?' · ❄ ×2':''}</div><div class="text-xs text-zinc-400">+${c} 🪙 i +${xpAdd} XP</div></div><button class="btn !py-2 text-sm">Odbierz</button>`;
-  d.querySelector('button').onclick=()=>{const l0=lv(PR.xp).l;PR.daily={last:t,streak:st};PR.stats.maxStreak=Math.max(PR.stats.maxStreak,st);PR.coins+=c;PR.xp+=xpAdd;saveProf();bar();d.remove();burst();Snd.coin();const l1=lv(PR.xp).l;if(l1>l0)setTimeout(()=>lvlBanner(l1),500);checkAch()};
+  d.id='daily';d.querySelector('button').onclick=()=>{const l0=lv(PR.xp).l;PR.daily={last:t,streak:st};PR.stats.maxStreak=Math.max(PR.stats.maxStreak,st);PR.coins+=c;PR.xp+=xpAdd;saveProf();bar();d.remove();burst();Snd.coin();const l1=lv(PR.xp).l;if(l1>l0)setTimeout(()=>lvlBanner(l1),500);checkAch()};
   document.body.append(d);
 }
 
@@ -1017,7 +1078,7 @@ async function frSearch(){
 async function addFriend(nick){
   nick=nick.trim();if(!nick)return;if(nick.toLowerCase()===S.user.nick.toLowerCase())return toast('To Twoje konto 🙂',1);
   if(PR.friends.some(f=>f.nick.toLowerCase()===nick.toLowerCase()))return;
-  let st='pending';try{const r=await api(API.friendAdd,{nick});st=r.status||'friend'}catch(e){}
+  let st='pending';try{const r=await api(API.friendAdd,{nick});st=r.status||'friend'}catch(e){if(!/^Błąd (404|405|501)$/.test(e.message)&&!/Failed to fetch|NetworkError|Load failed/i.test(e.message))return toast(e.message,1)}
   PR.friends.push({nick,at:Date.now(),status:st});saveProf();Snd.pop();toast(st==='friend'?'Dodano znajomego':'Zaproszenie zapisane (oczekuje)');checkAch();drawFriends();frSearch()}
 function removeFriend(nick){PR.friends=PR.friends.filter(f=>f.nick.toLowerCase()!==nick.toLowerCase());api(API.friendRemove,{nick}).catch(()=>{});saveProf();drawFriends();frSearch()}
 function drawFriends(){
@@ -1038,9 +1099,10 @@ function initSnow(){
 }
 
 /* ================= START ================= */
-(function(){const r=new URLSearchParams(location.search).get('ref');if(r){store.set('mcs_ref',r.slice(0,32));history.replaceState(null,'',location.pathname+location.hash)}})();
+(function(){const u=new URL(location.href),r=u.searchParams.get('ref');if(r){store.set('mcs_ref',r.slice(0,32));u.searchParams.delete('ref');history.replaceState(null,'',u.pathname+u.search+u.hash)}})();
 $('yr').textContent=new Date().getFullYear();
 loadSession();applyPrefs();authMode('login');render();initSnow();cookieInit();pwaInit();discordReturn();
+if(S.token&&!new URLSearchParams(location.search).get('dtoken'))refreshMe();
 if(xmasActive())document.addEventListener('pointerdown',()=>Snd.bell(),{once:true});
 </script>
 </body>

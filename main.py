@@ -146,8 +146,7 @@ create_admin()
 def is_banned(ip: str, db: Session):
     return db.query(Ban).filter(Ban.ip == ip).first() is not None
 
-@app.post("/api/register")
-def register(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
+def do_register(request: Request, data: dict, db: Session):
     ip = request.client.host
     if is_banned(ip, db):
         raise HTTPException(403, "IP zbanowane")
@@ -165,8 +164,14 @@ def register(request: Request, data: dict = Body(...), db: Session = Depends(get
     db.commit()
     return {"ok": True, "nick": nick, "message": "Konto utworzone, oczekuje na aktywację"}
 
+@app.post("/api/register")
+def register(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
+    return do_register(request, data, db)
+
 @app.post("/api/login")
 def login(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
+    if data.get("action") == "register":
+        return do_register(request, data, db)
     ip = request.client.host
     if is_banned(ip, db):
         raise HTTPException(403, "IP zbanowane")
@@ -297,7 +302,6 @@ def referrals(user: User = Depends(get_current_user), db: Session = Depends(get_
     count = db.query(User).filter(User.referred_by == user.ref_code).count()
     return {"ok": True, "count": count, "active": count}
 
-# Admin
 @app.get("/api/admin/users")
 def admin_users(_: User = Depends(require_admin), db: Session = Depends(get_db)):
     users = db.query(User).all()

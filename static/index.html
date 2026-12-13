@@ -686,6 +686,14 @@ function discordReturn(){
 const openModal=n=>$('m-'+n).classList.add('on'),closeModal=n=>$('m-'+n).classList.remove('on');
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))});
 
+/* Zamykanie modala tylko gdy mousedown I click były na tle (nie przy zaznaczaniu tekstu) */
+let ovDown=null;
+document.addEventListener('pointerdown',e=>{ovDown=e.target.classList?.contains('ov')?e.target:null},true);
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.classList?.contains('ov')&&ovDown!==t){e.stopImmediatePropagation();e.preventDefault()}
+},true);
+
 /* ================= WYGLĄD ================= */
 const THEMES={violet:['Violet','139 92 246','99 102 241','196 181 253'],neon:['Neon','217 70 239','34 211 238','244 114 182'],aurora:['Aurora','52 211 153','139 92 246','125 211 252'],sunset:['Sunset','251 113 133','168 85 247','253 186 116'],ocean:['Ocean','56 189 248','99 102 241','165 243 252'],blood:['Blood','239 68 68','124 58 237','252 165 165'],gold:['Gold','245 158 11','139 92 246','253 224 71'],mono:['Mono','161 161 170','113 113 122','244 244 245']};
 const BGS={blobs:'Płynne plamy',grid:'Siatka 3D',stars:'Gwiazdy',net:'Sieć',dots:'Kropki',void:'Pustka'};

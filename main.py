@@ -1,5 +1,5 @@
 # main.py
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Query, Body
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Query, Body, Request
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -52,6 +52,7 @@ class User(Base):
     xp = Column(Integer, default=0)
     coins = Column(Integer, default=0)
     spent = Column(Integer, default=0)
+    ip = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class ServiceAccess(Base):
@@ -83,6 +84,14 @@ class AdminLog(Base):
     admin_nick = Column(String)
     action = Column(String)
     target = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class Ban(Base):
+    __tablename__ = "bans"
+    id = Column(Integer, primary_key=True)
+    ip = Column(String, unique=True, index=True)
+    nick = Column(String, nullable=True)
+    reason = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 Base.metadata.create_all(bind=engine)
@@ -134,8 +143,14 @@ def create_admin():
 
 create_admin()
 
+def is_banned(ip: str, db: Session):
+    return db.query(Ban).filter(Ban.ip == ip).first() is not None
+
 @app.post("/api/register")
-def register(data: dict = Body(...), db: Session = Depends(get_db)):
+def register(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
+    ip = request.client.host
+    if is_banned(ip, db):
+        raise HTTPException(403, "IP zbanowane")
     nick = (data.get("nick") or "").strip()
     password = data.get("password") or ""
     if len(nick) < 3:
@@ -145,13 +160,16 @@ def register(data: dict = Body(...), db: Session = Depends(get_db)):
     if db.query(User).filter(User.nick == nick).first():
         raise HTTPException(409, "Ten nick jest już zajęty")
     user = User(nick=nick, email=data.get("email"), hashed_password=get_password_hash(password), status="inactive",
-                ref_code="".join(random.choices(string.ascii_uppercase + string.digits, k=6)), referred_by=data.get("ref"))
+                ref_code="".join(random.choices(string.ascii_uppercase + string.digits, k=6)), referred_by=data.get("ref"), ip=ip)
     db.add(user)
     db.commit()
     return {"ok": True, "nick": nick, "message": "Konto utworzone, oczekuje na aktywację"}
 
 @app.post("/api/login")
-def login(data: dict = Body(...), db: Session = Depends(get_db)):
+def login(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
+    ip = request.client.host
+    if is_banned(ip, db):
+        raise HTTPException(403, "IP zbanowane")
     nick = data.get("nick") or data.get("username")
     password = data.get("password")
     user = db.query(User).filter(User.nick == nick).first()
@@ -159,6 +177,8 @@ def login(data: dict = Body(...), db: Session = Depends(get_db)):
         raise HTTPException(401, "Nieprawidłowy nick lub hasło")
     if user.status != "active":
         raise HTTPException(403, "Konto nie jest aktywne")
+    user.ip = ip
+    db.commit()
     token = create_access_token(data={"sub": user.nick})
     return {"ok": True, "access_token": token, "token_type": "bearer",
             "user": {"nick": user.nick, "isAdmin": user.is_admin, "status": user.status,
@@ -277,12 +297,13 @@ def referrals(user: User = Depends(get_current_user), db: Session = Depends(get_
     count = db.query(User).filter(User.referred_by == user.ref_code).count()
     return {"ok": True, "count": count, "active": count}
 
+# Admin
 @app.get("/api/admin/users")
 def admin_users(_: User = Depends(require_admin), db: Session = Depends(get_db)):
     users = db.query(User).all()
     return {"ok": True, "users": [{"id": u.id, "nick": u.nick, "email": u.email, "isAdmin": u.is_admin, "status": u.status,
                                    "expiresAt": u.expires_at.isoformat() if u.expires_at else None,
-                                   "createdAt": u.created_at.isoformat(), "xp": u.xp, "coins": u.coins} for u in users]}
+                                   "createdAt": u.created_at.isoformat(), "xp": u.xp, "coins": u.coins, "ip": u.ip} for u in users]}
 
 @app.post("/api/admin/activate")
 def admin_activate(data: dict = Body(...), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
@@ -351,6 +372,46 @@ def admin_reset(data: dict = Body(...), admin: User = Depends(require_admin), db
     db.add(AdminLog(admin_nick=admin.nick, action="reset_password", target=user.nick))
     db.commit()
     return {"ok": True, "temp_password": temp, "nick": user.nick}
+
+@app.post("/api/admin/delete")
+def admin_delete(data: dict = Body(...), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    nick = data.get("nick")
+    user = db.query(User).filter(User.nick == nick).first()
+    if not user:
+        raise HTTPException(404, "Nie znaleziono")
+    if user.is_admin:
+        raise HTTPException(400, "Nie można usunąć admina")
+    db.query(Build).filter(Build.user_id == user.id).delete()
+    db.query(Friend).filter(Friend.user_id == user.id).delete()
+    db.query(ServiceAccess).filter(ServiceAccess.user_id == user.id).delete()
+    db.delete(user)
+    db.add(AdminLog(admin_nick=admin.nick, action="delete_user", target=nick))
+    db.commit()
+    return {"ok": True, "message": f"Konto {nick} usunięte"}
+
+@app.post("/api/admin/ban")
+def admin_ban(data: dict = Body(...), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    ip = data.get("ip")
+    if not ip:
+        raise HTTPException(400, "Brak IP")
+    if not db.query(Ban).filter(Ban.ip == ip).first():
+        db.add(Ban(ip=ip, nick=data.get("nick"), reason=data.get("reason")))
+        db.add(AdminLog(admin_nick=admin.nick, action="ban_ip", target=ip))
+        db.commit()
+    return {"ok": True, "message": f"IP {ip} zbanowane"}
+
+@app.post("/api/admin/unban")
+def admin_unban(data: dict = Body(...), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    ip = data.get("ip")
+    db.query(Ban).filter(Ban.ip == ip).delete()
+    db.add(AdminLog(admin_nick=admin.nick, action="unban_ip", target=ip))
+    db.commit()
+    return {"ok": True, "message": f"IP {ip} odbanowane"}
+
+@app.get("/api/admin/bans")
+def admin_bans(_: User = Depends(require_admin), db: Session = Depends(get_db)):
+    bans = db.query(Ban).order_by(Ban.created_at.desc()).all()
+    return {"ok": True, "bans": [{"ip": b.ip, "nick": b.nick, "reason": b.reason, "at": b.created_at.isoformat()} for b in bans]}
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
 

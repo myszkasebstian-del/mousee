@@ -6,7 +6,6 @@
 <title>MoUsE CheapSHOP</title>
 <meta name="description" content="Tanie, szybkie narzędzia dla serwerów Minecraft w jednym miejscu. Rat Builder i więcej.">
 <meta name="theme-color" content="#07060d">
-<!-- Open Graph / Twitter (og:image najlepiej podmienić na pełny, bezwzględny URL do obrazka 1200x630) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MoUsE CheapSHOP">
 <meta property="og:locale" content="pl_PL">
@@ -297,7 +296,7 @@ function copyText(t){const ok=()=>toast('Skopiowano');try{navigator.clipboard.wr
 /* ================= SESJA ================= */
 const S={token:null,user:null},SES='mcs_session';
 function saveSession(rem){const d={token:S.token,user:S.user};rem?(store.set(SES,d),sessionStorage.removeItem(SES)):sessionStorage.setItem(SES,JSON.stringify(d))}
-function loadSession(){const d=store.get(SES)||JSON.parse(sessionStorage.getItem(SES)||'null');if(d?.token){Object.assign(S,d);return true}return false}
+function loadSession(){let d=store.get(SES);if(!d?.token){try{d=JSON.parse(sessionStorage.getItem(SES)||'null')}catch{d=null}}if(d?.token){S.token=d.token;S.user=d.user||null;return true}return false}
 function logout(){S.token=S.user=null;localStorage.removeItem(SES);sessionStorage.removeItem(SES);go('home');render()}
 const isActive=()=>{const u=S.user;if(!u)return false;if(u.isAdmin)return true;return u.active&&(!u.expiresAt||new Date(u.expiresAt)>new Date())};
 const fmtDate=d=>d?new Date(d).toLocaleDateString('pl-PL'):'bez limitu';
@@ -374,7 +373,7 @@ terms:{t:'Regulamin',h:`
 <p>W sprawach nieuregulowanych stosuje się prawo polskie.</p>`},
 privacy:{t:'Polityka prywatności',h:`
 <h3>1. Administrator danych</h3>
-<p>Administratorem danych osobowych jest <b>[Osoba prywatna discord:1kattan1]</b>, kontakt: <b>[mousegrupakontaktowa@gmail.com]</b>.</p>
+<p>Administratorem danych osobowych jest <b>[uzupełnij: nazwa / imię i nazwisko]</b>, kontakt: <b>[uzupełnij e-mail]</b>.</p>
 <h3>2. Jakie dane przetwarzamy</h3>
 <ul><li>dane konta: nick, adres e-mail, hasło (przechowywane w formie zabezpieczonej), identyfikator Discord (jeśli używasz logowania przez Discord),</li>
 <li>dane o korzystaniu z usług: historia zleceń, przesłane pliki, adres webhooka, status i czas dostępu,</li>
@@ -656,8 +655,10 @@ async function submitAuth(){
   try{const body={nick,password,action:mode,remember:$('a-rem').checked};
     if(reg){body.email=email;body.consent=true;body.consentAt=new Date().toISOString();const ref=store.get('mcs_ref',null);if(ref)body.ref=ref}
     const r=await api(API.login,body);
-    if(reg&&!r.token){toast('Konto utworzone. Czeka na aktywację.');authMode('login');return}
-    S.token=r.token;S.user=r.user||{nick,active:!!r.active,expiresAt:r.expiresAt,isAdmin:!!r.isAdmin};
+    const tok=r.access_token||r.accessToken||r.token||(r.data&&(r.data.access_token||r.data.token))||null;
+    if(reg&&!tok){toast('Konto utworzone. Czeka na aktywację.');authMode('login');return}
+    if(!tok)throw new Error('Serwer nie zwrócił tokenu logowania');
+    S.token=tok;S.user=r.user||(r.data&&r.data.user)||{nick,active:!!r.active,expiresAt:r.expiresAt,isAdmin:!!r.isAdmin};
     saveSession($('a-rem').checked||reg);closeModal('auth');render()}
   catch(e){err.textContent=e.message}finally{btn.disabled=false;btn.textContent=mode==='register'?'Utwórz konto':'Zaloguj się'}}
 /* --- zapomniane hasło (frontend; backend: POST /api/forgot {email}) --- */

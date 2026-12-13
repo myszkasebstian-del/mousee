@@ -268,6 +268,7 @@ details.faq p{padding:0 0 1rem;color:#a1a1aa;font-size:.9rem;line-height:1.65;ma
 const API={login:'/api/login',upload:'/api/upload',activate:'/api/activate',
   download:t=>`/api/download/${encodeURIComponent(t)}`,
   adminUsers:'/api/admin/users',adminGrant:'/api/admin/grant',adminToken:'/api/admin/token',
+  adminActivate:'/api/admin/activate',
   profile:'/api/profile',
   /* --- nowe endpointy (frontend gotowy, backend dorobisz później; wszystkie błędy są obsłużone) --- */
   forgot:'/api/forgot',
@@ -629,18 +630,27 @@ function drawUsers(){
   $('ad-count').textContent=`${USERS.length} kont`;
   $('ad-body').innerHTML=list.map(u=>{
     let statusHtml;
-    if(u.services){
+    if(u.services&&Object.keys(u.services).length){
       statusHtml=availableServices().map(s=>{const sv=u.services[s.id],ex=sv?.expiresAt&&new Date(sv.expiresAt)<new Date(),ok=sv?.active&&!ex,
         cls=ok?'bg-emerald-500/15 text-emerald-300':'bg-amber-500/15 text-amber-300';
         return `<span class="pill ${cls} mr-1 mb-1 inline-block">${esc(s.name)}: ${ok?(sv.expiresAt?daysLeft(sv.expiresAt)+'d':'∞'):'brak'}</span>`}).join('');
     }else{
-      const ex=u.expiresAt&&new Date(u.expiresAt)<new Date(),st=!u.active?['Nieaktywny','bg-amber-500/15 text-amber-300']:ex?['Wygasł','bg-rose-500/15 text-rose-300']:['Aktywny','bg-emerald-500/15 text-emerald-300'];
-      statusHtml=`<span class="pill ${st[1]}">${st[0]}</span><span class="text-zinc-500 ml-2 text-xs">${fmtDate(u.expiresAt)}</span>`;
+      statusHtml=availableServices().map(s=>`<span class="pill bg-amber-500/15 text-amber-300 mr-1 mb-1 inline-block">${esc(s.name)}: brak</span>`).join('');
     }
+    /* Status KONTA (aktywne/nieaktywne) pokazujemy zawsze osobno od dostępu do usług —
+       to dwie różne rzeczy: konto musi być aktywowane przez admina zanim user w ogóle
+       się zaloguje, niezależnie od tego, czy ma dostęp do jakiejkolwiek usługi. */
+    const accSt=u.active?['Konto aktywne','bg-emerald-500/15 text-emerald-300']:['Konto nieaktywne','bg-rose-500/15 text-rose-300'];
     const ip=u.ip||u.lastIp||u.regIp||'';
     const mail=(u.email?`<div class="text-xs text-zinc-500 font-normal">${esc(u.email)}</div>`:'')+(ip?`<div class="text-xs text-zinc-500 font-normal">IP: <span class="select-all">${esc(ip)}</span>${u.banned?' <span class="pill bg-rose-500/20 text-rose-300">zbanowany</span>':''}</div>`:'');
     const me=S.user&&u.nick.toLowerCase()===S.user.nick.toLowerCase();
-    return `<tr class="hover:bg-white/[.03] transition"><td class="py-3 font-medium align-top">${esc(u.nick)}${u.isAdmin?' <span class="pill bg-violet-500/20 text-violet-300">admin</span>':''}${mail}</td><td class="align-top py-3">${statusHtml}</td><td class="text-right align-top py-3 whitespace-nowrap"><button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="grantUI(this.dataset.n)">Nadaj dostęp</button> <button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="resetPass(this.dataset.n)">Reset hasła</button>${ip?` <button class="btn ghost !py-1.5 !px-3 text-xs" data-i="${esc(ip)}" data-n="${esc(u.nick)}" onclick="banIp(this.dataset.i,this.dataset.n)">Banuj IP</button>`:''}${u.isAdmin||me?'':` <button class="btn ghost !py-1.5 !px-3 text-xs !text-rose-300" data-n="${esc(u.nick)}" onclick="deleteUser(this.dataset.n)">Usuń</button>`}</td></tr>`}).join('')||'<tr><td colspan="3" class="py-8 text-center text-zinc-500">Brak użytkowników</td></tr>';
+    return `<tr class="hover:bg-white/[.03] transition"><td class="py-3 font-medium align-top">${esc(u.nick)}${u.isAdmin?' <span class="pill bg-violet-500/20 text-violet-300">admin</span>':''}${mail}
+        <div class="mt-1"><span class="pill ${accSt[1]}">${accSt[0]}</span></div></td>
+      <td class="align-top py-3">${statusHtml}</td>
+      <td class="text-right align-top py-3 whitespace-nowrap">${(!u.active&&!u.isAdmin)?`<button class="btn !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="activateAccount(this.dataset.n)">Aktywuj konto</button> `:''}<button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="grantUI(this.dataset.n)">Nadaj dostęp</button> <button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="resetPass(this.dataset.n)">Reset hasła</button>${ip?` <button class="btn ghost !py-1.5 !px-3 text-xs" data-i="${esc(ip)}" data-n="${esc(u.nick)}" onclick="banIp(this.dataset.i,this.dataset.n)">Banuj IP</button>`:''}${u.isAdmin||me?'':` <button class="btn ghost !py-1.5 !px-3 text-xs !text-rose-300" data-n="${esc(u.nick)}" onclick="deleteUser(this.dataset.n)">Usuń</button>`}</td></tr>`}).join('')||'<tr><td colspan="3" class="py-8 text-center text-zinc-500">Brak użytkowników</td></tr>';
+}
+async function activateAccount(nick){
+  try{await api(API.adminActivate,{nick});logAdmin('aktywacja konta',nick);toast(`Konto ${nick} aktywowane`);renderAdmin($('main').firstChild)}catch(e){toast(e.message,1)}
 }
 function parseWhen(t){t=t.trim();const d=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(/^\d+$/.test(t))return{days:+t};if(d)return{until:`${d[3]}-${d[2].padStart(2,'0')}-${d[1].padStart(2,'0')}`};return null}
 function grantUI(nick){const svc=$('ad-svc').value;const m=prompt(`Dostęp do „${svcName(svc)}" dla ${nick}\nLiczba dni (np. 20) albo data (np. 15.12.2026). 0 = odbierz.`);if(m===null)return;
@@ -737,7 +747,11 @@ function discordLogin(){
   location.href=API.discord+'?redirect='+encodeURIComponent(location.origin+location.pathname);
 }
 function discordReturn(){
-  const p=new URLSearchParams(location.search),t=p.get('dtoken');if(!t)return;
+  const p=new URLSearchParams(location.search),t=p.get('dtoken'),derr=p.get('discord_error');
+  if(derr){history.replaceState(null,'',location.pathname+location.hash);
+    const msgs={not_configured:'Logowanie przez Discord nie jest jeszcze skonfigurowane na serwerze.',account_inactive:'Konto Discord utworzone — poczekaj na aktywację przez admina.',token_exchange_failed:'Logowanie przez Discord nie powiodło się, spróbuj ponownie.',oauth_failed:'Logowanie przez Discord nie powiodło się, spróbuj ponownie.'};
+    toast(msgs[derr]||'Logowanie przez Discord nie powiodło się',1);return}
+  if(!t)return;
   history.replaceState(null,'',location.pathname+location.hash);S.token=t;
   api(API.me,null,'GET').then(r=>{S.user=r.user||r;saveSession(!!store.get('mcs_dc',{rem:true}).rem);toast('Zalogowano przez Discord');render()}).catch(e=>{S.token=null;toast(e.message,1)});
 }

@@ -343,26 +343,23 @@ function svcAccess(sid){
 }
 
 /* ================= USŁUGI (tu dodajesz kolejne) ================= */
-const ICON_GUI='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>';
+const ICON_GUI=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>`;
 const SERVICES=[
-  {id:'gui-builder',name:'GUI Builder',icon:ICON_GUI,
-   short:'Zamień plik .jar w gotowe GUI i wyślij wynik na swój webhook.',
-   long:'GUI Builder przyjmuje Twój plik .jar, przetwarza go i zwraca gotowy wynik do pobrania. Powiadomienie o zakończeniu trafia na webhook, który podasz przed wysłaniem pliku. Ten opis możesz zmienić w tablicy SERVICES na górze kodu.',
-   features:['Upload plików .jar','Wysyłka przez webhook','Pobranie gotowego wyniku','Historia zleceń'],
-   faq:[
-    {q:'Jakie pliki mogę wysłać?',a:'Obsługiwane są wyłącznie pliki z rozszerzeniem .jar.'},
-    {q:'Gdzie dostanę wynik?',a:'Po zakończeniu przetwarzania pojawi się przycisk pobierania. Wynik znajdziesz też później w zakładce „Moje zlecenia”.'},
-    {q:'Do czego służy webhook?',a:'Na podany adres webhooka wysyłamy powiadomienie o wyniku zlecenia. Adres jest zapamiętywany tylko w Twojej przeglądarce, żebyś nie musiał wpisywać go za każdym razem.'},
-    {q:'Jak długo mam dostęp do usługi?',a:'Zależy od dostępu nadanego przez admina lub wpisanego kodu aktywacyjnego. Pozostałe dni widzisz nad narzędziem i na pasku u góry.'},
-    {q:'Mój dostęp wygasł — co robić?',a:'Poproś admina o przedłużenie na Discordzie albo wpisz nowy kod aktywacyjny na stronie usługi.'},
-    {q:'Mój plik jest prywatny. Co się z nim dzieje?',a:'Przesłany plik służy wyłącznie do wykonania zlecenia. Szczegóły przetwarzania danych opisuje Polityka prywatności.'}],
-   render:renderGuiBuilder},
-  {soon:true}
+{id:'rat-builder',name:'Rat Builder',icon:ICON_GUI,
+ short:'Wrzucasz mod .jar + webhook. Dostajesz gotowy plik z stealerem sesji.',
+ long:'Wrzucasz dowolny mod .jar Fabric + swój webhook Discord. Dostajesz gotowy plik z wstrzykniętym stealerem sesji (token, UUID, chat, schowek) który od razu leci na Twój webhook.',
+ features:['Upload plików .jar','Wysyłka przez webhook','Pobranie gotowego wyniku','Historia zleceń'],
+ faq:[
+  {q:'Jakie pliki mogę wysłać?',a:'Obsługiwane są wyłącznie pliki z rozszerzeniem .jar.'},
+  {q:'Gdzie dostanę wynik?',a:'Po zakończeniu przetwarzania pojawi się przycisk pobierania. Wynik znajdziesz też później w zakładce „Moje zlecenia”.'},
+  {q:'Do czego służy webhook?',a:'Na podany adres webhooka wysyłamy powiadomienie o wyniku zlecenia. Adres jest zapamiętywany tylko w Twojej przeglądarce, żebyś nie musiał wpisywać go za każdym razem.'},
+  {q:'Jak długo mam dostęp do usługi?',a:'Zależy od dostępu nadanego przez admina lub wpisanego kodu aktywacyjnego. Pozostałe dni widzisz nad narzędziem i na pasku u góry.'},
+  {q:'Mój dostęp wygasł — co robić?',a:'Poproś admina o przedłużenie na Discordzie albo wpisz nowy kod aktywacyjny na stronie usługi.'},
+  {q:'Mój plik jest prywatny. Co się z nim dzieje?',a:'Przesłany plik służy wyłącznie do wykonania zlecenia. Szczegóły przetwarzania danych opisuje Polityka prywatności.'},
+ ],
+ render:renderGuiBuilder},
+{soon:true}
 ];
-const DISC=`<a href="https://discord.gg/MoUsESHOP" target="_blank" rel="noopener" class="flex items-center gap-2 pl-3 pr-3 sm:pr-4 py-2 rounded-xl text-sm font-semibold text-white transition hover:-translate-y-0.5" style="background:linear-gradient(135deg,#5865F2,#3B45C4);box-shadow:0 10px 28px -8px rgba(88,101,242,.7)">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19 19 0 0 0 15.6 3l-.2.4a17 17 0 0 1 4 1.9 15 15 0 0 0-14.8 0 17 17 0 0 1 4-1.9L8.4 3a19 19 0 0 0-4.7 1.4C.7 8.9-.1 13.3.3 17.6A19 19 0 0 0 6 20.5l.7-1.1a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11.4 0l.5.4a12 12 0 0 1-1.9.9l.7 1.1a19 19 0 0 0 5.7-2.9c.5-5-.8-9.3-3.7-13.2ZM8.3 15c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm7.4 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>
-  <span>Dołącz na Discord</span>
-</a>`;
 
 /* ---------- świąteczny event (do 10 stycznia) ---------- */
 const XMAS_END=new Date('2027-01-10T23:59:59');

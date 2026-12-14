@@ -213,6 +213,11 @@ details.faq p{padding:0 0 1rem;color:#a1a1aa;font-size:.9rem;line-height:1.65;ma
       <input id="a-email" type="email" class="inp hidden" placeholder="E-mail" autocomplete="email">
       <input id="a-pass" type="password" class="inp" placeholder="Hasło" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()">
       <input id="a-pass2" type="password" class="inp hidden" placeholder="Powtórz hasło" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitAuth()">
+      <input id="a-hp" type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+      <div id="a-captcha-w" class="hidden">
+        <label class="text-xs text-zinc-400 mb-1 block">Zabezpieczenie antybotowe — ile to <b id="a-cap-q"></b>?</label>
+        <input id="a-cap-a" type="number" inputmode="numeric" class="inp" placeholder="Wpisz wynik" onkeydown="if(event.key==='Enter')submitAuth()">
+      </div>
       <div id="a-forgot-w" class="flex items-center justify-between gap-3">
         <label id="a-rem-w" class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer select-none"><input id="a-rem" type="checkbox" class="accent-violet-500 w-4 h-4" checked> Zapamiętaj mnie</label>
         <button id="a-forgot" type="button" class="text-xs text-violet-300 hover:text-white transition" onclick="openForgot()">Nie pamiętam hasła</button>
@@ -224,7 +229,7 @@ details.faq p{padding:0 0 1rem;color:#a1a1aa;font-size:.9rem;line-height:1.65;ma
       <button type="button" class="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-white transition hover:-translate-y-0.5" style="background:linear-gradient(135deg,#5865F2,#3B45C4);box-shadow:0 10px 28px -10px rgba(88,101,242,.7)" onclick="discordLogin()">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19 19 0 0 0 15.6 3l-.2.4a17 17 0 0 1 4 1.9 15 15 0 0 0-14.8 0 17 17 0 0 1 4-1.9L8.4 3a19 19 0 0 0-4.7 1.4C.7 8.9-.1 13.3.3 17.6A19 19 0 0 0 6 20.5l.7-1.1a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11.4 0l.5.4a12 12 0 0 1-1.9.9l.7 1.1a19 19 0 0 0 5.7-2.9c.5-5-.8-9.3-3.7-13.2ZM8.3 15c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm7.4 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>
         Kontynuuj z Discordem</button>
-      <p id="a-note" class="text-xs text-zinc-500 text-center hidden">Nowe konto jest nieaktywne, dopóki admin go nie aktywuje lub nie wpiszesz kodu aktywacyjnego.</p>
+      <p id="a-note" class="text-xs text-zinc-500 text-center hidden">Po rejestracji zostaniesz od razu zalogowany. Dostęp do usług dostaniesz po wpisaniu kodu aktywacyjnego (przy usłudze albo w profilu) lub gdy nada go administrator.</p>
     </div>
   </div>
 </div>
@@ -268,7 +273,7 @@ details.faq p{padding:0 0 1rem;color:#a1a1aa;font-size:.9rem;line-height:1.65;ma
 const API={login:'/api/login',upload:'/api/upload',activate:'/api/activate',
   download:t=>`/api/download/${encodeURIComponent(t)}`,
   adminUsers:'/api/admin/users',adminGrant:'/api/admin/grant',adminToken:'/api/admin/token',
-  adminActivate:'/api/admin/activate',
+  adminActivate:'/api/admin/activate',adminDeactivate:'/api/admin/deactivate',
   profile:'/api/profile',
   /* --- nowe endpointy (frontend gotowy, backend dorobisz później; wszystkie błędy są obsłużone) --- */
   forgot:'/api/forgot',
@@ -285,12 +290,19 @@ const $=id=>document.getElementById(id);
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,e)=>{const t=document.createElement('div');t.className='toast'+(e?' !border-rose-500/40':'');t.textContent=m;$('toasts').append(t);setTimeout(()=>{t.style.opacity=0;t.style.transition='.4s';setTimeout(()=>t.remove(),400)},3200)};
+/* BŁĄD NAPRAWIONY: FastAPI pakuje treść błędu w pole "detail" (np.
+   {"detail":"Ten nick jest już zajęty"}), a tu sprawdzaliśmy tylko
+   j.error/j.message — więc nawet gdy backend wysyłał dobry, konkretny
+   komunikat po polsku, użytkownik i tak widział gołe "Błąd 409". Teraz
+   czytamy też j.detail, a dla kodów bez treści mamy sensowne komunikaty
+   zapasowe (np. 409 = ktoś już ma taki nick/e-mail). */
+const STATUS_MSG={400:'Nieprawidłowe dane w formularzu.',401:'Nieprawidłowy nick lub hasło.',403:'Brak dostępu — konto może być zawieszone lub to IP zostało zbanowane.',404:'Nie znaleziono.',409:'Użytkownik o takiej nazwie (lub e-mailu) już istnieje.',429:'Zbyt wiele prób — spróbuj ponownie za chwilę.',500:'Błąd serwera. Spróbuj ponownie później.'};
 async function api(url,body,method='POST'){
   const h={'Content-Type':'application/json'};if(S.token&&url!==API.login)h.Authorization='Bearer '+S.token;
   const r=await fetch(url,{method,headers:h,body:method==='GET'?undefined:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
   if(r.status===401&&S.token&&url!==API.login)sessionExpired();
-  if(!r.ok)throw new Error(j.error||j.message||'Błąd '+r.status);return j;
+  if(!r.ok)throw new Error(j.error||j.message||j.detail||STATUS_MSG[r.status]||('Błąd '+r.status));return j;
 }
 const fmtDT=t=>new Date(t).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'});
 const fmtSize=b=>b>=1048576?(b/1048576).toFixed(2)+' MB':Math.max(1,Math.round((b||0)/1024))+' KB';
@@ -319,7 +331,15 @@ function svcAccess(sid){
   const u=S.user;if(!u)return{ok:false};if(u.isAdmin)return{ok:true,admin:true};
   const sv=u.services&&u.services[sid];
   if(sv)return{ok:!!sv.active&&(!sv.expiresAt||new Date(sv.expiresAt)>new Date()),expiresAt:sv.expiresAt};
-  return{ok:isActive(),expiresAt:u.expiresAt,legacy:true};
+  /* BŁĄD NAPRAWIONY: tu wcześniej było "return isActive()" — czyli dostęp do
+     KAŻDEJ usługi tylko dlatego, że konto jest aktywne. Miało to sens, gdy
+     konto trzeba było ręcznie aktywować u admina (active=konto zweryfikowane
+     = pełny dostęp). Teraz konto jest aktywne od razu po rejestracji, więc
+     ten fallback dawałby każdemu świeżo zarejestrowanemu kontu pełny dostęp
+     do wszystkiego bez kodu i bez zgody admina. Brak wpisu o usłudze =
+     BRAK dostępu; dostęp trzeba nadać jawnie (kod aktywacyjny albo
+     "Nadaj dostęp" w panelu admina). */
+  return{ok:false};
 }
 
 /* ================= USŁUGI (tu dodajesz kolejne) ================= */
@@ -360,7 +380,7 @@ terms:{t:'Regulamin',h:`
 <ul><li>Rejestracja wymaga podania nicku, adresu e-mail i hasła oraz akceptacji Regulaminu i Polityki prywatności.</li>
 <li>Użytkownik odpowiada za bezpieczeństwo hasła i nie udostępnia konta osobom trzecim.</li>
 <li>Rejestrując się, potwierdzasz, że masz prawo zawierać umowy albo działasz za zgodą opiekuna prawnego.</li>
-<li>Nowe konto może być nieaktywne do czasu nadania dostępu przez administratora lub wpisania kodu aktywacyjnego.</li></ul>
+<li>Nowe konto jest aktywne od razu po rejestracji. Dostęp do poszczególnych usług wymaga osobno wpisania kodu aktywacyjnego lub nadania go przez administratora.</li></ul>
 <h3>3. Usługi i dostęp</h3>
 <p>Usługi udostępniane są odpłatnie lub na zasadach określonych przez administratora, na czas wskazany w nadanym dostępie lub kodzie aktywacyjnym. Kody aktywacyjne są przypisane do konkretnej usługi i czasu trwania. Zasady zwrotów: <b>[uzupełnij]</b>.</p>
 <h3>4. Zasady korzystania</h3>
@@ -439,13 +459,14 @@ window.addEventListener('hashchange',render);
 const needLogin=t=>`<div class="pt-10 rise">${backBtn()}<div class="card p-8 text-center max-w-lg"><p class="text-zinc-300 mb-5">${t}</p><button class="btn glow" onclick="openAuth()">Zaloguj się / Zarejestruj</button></div></div>`;
 
 function updateNav(){
-  const v=view(),it=[['ranking','Ranking']];if(S.user)it.push(['zlecenia','Moje zlecenia'],['znajomi','Znajomi']);
+  const v=view(),it=[['gry','Gry'],['ranking','Ranking']];if(S.user)it.push(['zlecenia','Moje zlecenia'],['znajomi','Znajomi']);
   $('nav').innerHTML=it.map(([k,n])=>`<button class="navb ${v===k?'on':''}" onclick="go('${k}')">${n}</button>`).join('');
   $('ft-links').innerHTML=[...it,['regulamin','Regulamin'],['prywatnosc','Polityka prywatności']].map(([k,n])=>`<button class="hover:text-white transition" onclick="go('${k}')">${n}</button>`).join('');
 }
 function render(){
   bar();const v=view(),m=$('main');window.scrollTo(0,0);
   if(v==='home'){m.innerHTML=viewHome();return}
+  if(v==='gry'){m.innerHTML=viewGames();return}
   if(v==='admin'){if(S.user?.isAdmin){m.innerHTML='<div class="pt-10 rise"></div>';renderAdmin(m.firstChild)}else m.innerHTML=view404();return}
   if(v==='ranking'){m.innerHTML=viewRanking();loadRanking();return}
   if(v==='zlecenia'){m.innerHTML=viewOrders();if(S.user){drawOrders();syncOrders()}return}
@@ -477,13 +498,23 @@ function viewHome(){
         <button class="btn glow !py-2.5 !px-5 whitespace-nowrap flex-none" onclick="${S.user?'openProfile()':'openAuth()'}">Zagraj i zgarnij 2×</button>
       </div>
     </div></section>`:'';
+  const gamesPromo=`<section class="rise mb-10" style="animation-delay:.55s"><button onclick="go('gry')" class="card w-full p-5 flex items-center gap-4 text-left hover:border-white/20 transition"><div class="ico glow !w-14 !h-14 flex-none text-2xl">🎮</div><div class="flex-1 min-w-0"><h3 class="text-lg font-bold">Gry — zagraj nawet bez konta</h3><p class="text-sm text-zinc-400 mt-1">Świąteczne minigry dają XP i monety do wydania w sklepie. Jako gość pograsz dla zabawy, zalogowany zbierasz nagrody.</p></div><span class="text-zinc-300 flex-none hidden sm:block">Zobacz →</span></button></section>`;
   return `<section class="text-center pt-16 sm:pt-24 pb-14">
     <div class="rise"><span class="pill bg-white/5 border border-white/10 text-violet-300">Narzędzia dla serwerów Minecraft</span></div>
     <h1 class="mt-8 text-5xl sm:text-7xl md:text-[6.5rem] font-black tracking-tight leading-none" style="perspective:800px" aria-label="MoUsE CheapSHOP">${mkTitle('MoUsE CheapSHOP')}</h1>
     <p class="mt-7 text-zinc-400 max-w-md mx-auto rise" style="animation-delay:.9s">Tanie, szybkie narzędzia w jednym miejscu.</p>
   </section>
+  ${gamesPromo}
   ${xmas}
   <section><h2 class="text-sm font-semibold text-zinc-400 mb-4">Usługi</h2><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${tiles}</div></section>`;
+}
+function viewGames(){
+  const mult=xmasActive()?XMAS_MULT:1;
+  const games=Object.entries(GAMES).map(([k,x])=>`<button class="card !rounded-2xl p-4 flex items-center gap-3 hover:-translate-y-1 hover:border-white/20 transition text-left" onclick="playGame('${k}')"><span class="text-3xl">${x.i}</span><div class="min-w-0"><div class="font-semibold text-sm">${x.n}</div><div class="text-xs text-zinc-400 truncate">${x.d}</div></div></button>`).join('');
+  return `<div class="pt-10 rise">${backBtn()}<h1 class="text-4xl font-black tracking-tight">Gry</h1>
+  <p class="text-sm text-zinc-400 mt-1">${S.user?'Zagraj i zdobywaj XP oraz monety do wydania w sklepie.':'Możesz grać jako gość — bez XP i monet. Zaloguj się, aby zapisywać postępy.'}</p>
+  ${mult>1?`<div class="mt-4"><span class="xmas-pill">❄ ×2 monet i XP do 10 stycznia</span></div>`:''}
+  <div class="grid sm:grid-cols-3 gap-3 mt-6">${games}</div></div>`;
 }
 function viewService(s){
   const acc=S.user?svcAccess(s.id):{ok:false};
@@ -501,8 +532,19 @@ function lockCard(s){return `<div class="card p-8 max-w-lg text-center"><div cla
 async function redeem(sid){const code=$('act-code').value.trim();if(!code)return;
   try{const r=await api(API.activate,{code,service:sid});
     if(r.user)S.user={...S.user,...r.user};
-    else{S.user.services=S.user.services||{};S.user.services[r.service||sid]={active:true,expiresAt:r.expiresAt};S.user.active=true;S.user.expiresAt=S.user.expiresAt||r.expiresAt}
-    saveSession();toast('Dostęp aktywowany');render()}catch(e){toast(e.message,1)}}
+    else{S.user.services=S.user.services||{};S.user.services[r.service||sid]={active:true,expiresAt:r.expiresAt}}
+    saveSession();toast('Dostęp aktywowany: '+svcName(r.service||sid));render()}catch(e){toast(e.message,1)}}
+/* Aktywacja kodu bez wchodzenia na stronę konkretnej usługi — kod sam "wie",
+   do jakiej usługi należy (patrz backend /api/activate), więc tu nie trzeba
+   podawać service. Używane w profilu (profShop) — miejsce, gdzie user może
+   wkleić kod otrzymany od admina. */
+async function redeemGeneric(){
+  const inp=$('pf-code');if(!inp)return;const code=inp.value.trim();if(!code)return;
+  try{const r=await api(API.activate,{code});
+    if(r.user)S.user={...S.user,...r.user};
+    else{S.user.services=S.user.services||{};S.user.services[r.service]={active:true,expiresAt:r.expiresAt}}
+    saveSession();toast('Dostęp aktywowany: '+svcName(r.service));inp.value='';drawProfile();bar();if(view()===r.service)render()}
+  catch(e){toast(e.message,1)}}
 
 /* ================= GUI BUILDER ================= */
 function renderGuiBuilder(v){
@@ -640,17 +682,21 @@ function drawUsers(){
     /* Status KONTA (aktywne/nieaktywne) pokazujemy zawsze osobno od dostępu do usług —
        to dwie różne rzeczy: konto musi być aktywowane przez admina zanim user w ogóle
        się zaloguje, niezależnie od tego, czy ma dostęp do jakiejkolwiek usługi. */
-    const accSt=u.active?['Konto aktywne','bg-emerald-500/15 text-emerald-300']:['Konto nieaktywne','bg-rose-500/15 text-rose-300'];
+    const accSt=u.active?['Konto aktywne','bg-emerald-500/15 text-emerald-300']:['Konto zawieszone','bg-rose-500/15 text-rose-300'];
     const ip=u.ip||u.lastIp||u.regIp||'';
     const mail=(u.email?`<div class="text-xs text-zinc-500 font-normal">${esc(u.email)}</div>`:'')+(ip?`<div class="text-xs text-zinc-500 font-normal">IP: <span class="select-all">${esc(ip)}</span>${u.banned?' <span class="pill bg-rose-500/20 text-rose-300">zbanowany</span>':''}</div>`:'');
     const me=S.user&&u.nick.toLowerCase()===S.user.nick.toLowerCase();
     return `<tr class="hover:bg-white/[.03] transition"><td class="py-3 font-medium align-top">${esc(u.nick)}${u.isAdmin?' <span class="pill bg-violet-500/20 text-violet-300">admin</span>':''}${mail}
         <div class="mt-1"><span class="pill ${accSt[1]}">${accSt[0]}</span></div></td>
       <td class="align-top py-3">${statusHtml}</td>
-      <td class="text-right align-top py-3 whitespace-nowrap">${(!u.active&&!u.isAdmin)?`<button class="btn !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="activateAccount(this.dataset.n)">Aktywuj konto</button> `:''}<button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="grantUI(this.dataset.n)">Nadaj dostęp</button> <button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="resetPass(this.dataset.n)">Reset hasła</button>${ip?` <button class="btn ghost !py-1.5 !px-3 text-xs" data-i="${esc(ip)}" data-n="${esc(u.nick)}" onclick="banIp(this.dataset.i,this.dataset.n)">Banuj IP</button>`:''}${u.isAdmin||me?'':` <button class="btn ghost !py-1.5 !px-3 text-xs !text-rose-300" data-n="${esc(u.nick)}" onclick="deleteUser(this.dataset.n)">Usuń</button>`}</td></tr>`}).join('')||'<tr><td colspan="3" class="py-8 text-center text-zinc-500">Brak użytkowników</td></tr>';
+      <td class="text-right align-top py-3 whitespace-nowrap">${u.isAdmin?'':(u.active?`<button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="deactivateAccount(this.dataset.n)">Zawieś konto</button> `:`<button class="btn !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="activateAccount(this.dataset.n)">Aktywuj konto</button> `)}<button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="grantUI(this.dataset.n)">Nadaj dostęp</button> <button class="btn ghost !py-1.5 !px-3 text-xs" data-n="${esc(u.nick)}" onclick="resetPass(this.dataset.n)">Reset hasła</button>${ip?` <button class="btn ghost !py-1.5 !px-3 text-xs" data-i="${esc(ip)}" data-n="${esc(u.nick)}" onclick="banIp(this.dataset.i,this.dataset.n)">Banuj IP</button>`:''}${u.isAdmin||me?'':` <button class="btn ghost !py-1.5 !px-3 text-xs !text-rose-300" data-n="${esc(u.nick)}" onclick="deleteUser(this.dataset.n)">Usuń</button>`}</td></tr>`}).join('')||'<tr><td colspan="3" class="py-8 text-center text-zinc-500">Brak użytkowników</td></tr>';
 }
 async function activateAccount(nick){
   try{await api(API.adminActivate,{nick});logAdmin('aktywacja konta',nick);toast(`Konto ${nick} aktywowane`);renderAdmin($('main').firstChild)}catch(e){toast(e.message,1)}
+}
+async function deactivateAccount(nick){
+  if(!confirm(`Zawiesić konto ${nick}? Nie będzie mógł się zalogować do czasu ponownej aktywacji.`))return;
+  try{await api(API.adminDeactivate,{nick});logAdmin('zawieszenie konta',nick);toast(`Konto ${nick} zawieszone`);renderAdmin($('main').firstChild)}catch(e){toast(e.message,1)}
 }
 function parseWhen(t){t=t.trim();const d=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(/^\d+$/.test(t))return{days:+t};if(d)return{until:`${d[3]}-${d[2].padStart(2,'0')}-${d[1].padStart(2,'0')}`};return null}
 function grantUI(nick){const svc=$('ad-svc').value;const m=prompt(`Dostęp do „${svcName(svc)}" dla ${nick}\nLiczba dni (np. 20) albo data (np. 15.12.2026). 0 = odbierz.`);if(m===null)return;
@@ -701,13 +747,15 @@ function drawAdLog(){
 function clearAdLog(){if(confirm('Wyczyścić lokalny log tej przeglądarki?')){store.set(LOGK,[]);loadAdLog()}}
 
 /* ================= AUTH ================= */
-let mode='login';
+let mode='login',capA=0,capB=0;
+function newCaptcha(){capA=1+(Math.random()*9|0);capB=1+(Math.random()*9|0);$('a-cap-q').textContent=capA+' + '+capB;$('a-cap-a').value=''}
 function openAuth(){authMode('login');openModal('auth');setTimeout(()=>$('a-nick').focus(),150)}
 function authMode(m){mode=m;const r=m==='register';
   [['t-login',!r],['t-reg',r]].forEach(([id,on])=>{const b=$(id);b.style.background=on?'rgb(var(--a)/.2)':'';b.style.color=on?'#fff':'#a1a1aa'});
   $('a-email').classList.toggle('hidden',!r);$('a-pass2').classList.toggle('hidden',!r);$('a-terms-w').classList.toggle('hidden',!r);
   $('a-rem-w').classList.toggle('hidden',r);$('a-forgot').classList.toggle('hidden',r);$('a-note').classList.toggle('hidden',!r);
-  const ref=store.get('mcs_ref',null);$('a-note').textContent='Nowe konto jest nieaktywne, dopóki admin go nie aktywuje lub nie wpiszesz kodu aktywacyjnego.'+(ref?` Zapraszający: ${ref}.`:'');
+  $('a-captcha-w').classList.toggle('hidden',!r);$('a-hp').value='';if(r)newCaptcha();
+  const ref=store.get('mcs_ref',null);$('a-note').textContent='Po rejestracji zostaniesz od razu zalogowany. Dostęp do usług dostaniesz po wpisaniu kodu aktywacyjnego (przy usłudze albo w profilu) lub gdy nada go administrator.'+(ref?` Zapraszający: ${ref}.`:'');
   $('a-pass').autocomplete=r?'new-password':'current-password';
   $('a-btn').textContent=r?'Utwórz konto':'Zaloguj się';$('a-err').textContent=''}
 async function submitAuth(){
@@ -717,20 +765,21 @@ async function submitAuth(){
   if(password.length<6)return err.textContent='Hasło musi mieć min. 6 znaków';
   if(reg&&password!==$('a-pass2').value)return err.textContent='Hasła nie są takie same';
   if(reg&&!$('a-terms').checked)return err.textContent='Zaakceptuj Regulamin i Politykę prywatności';
+  if(reg&&+$('a-cap-a').value!==capA+capB){newCaptcha();return err.textContent='Nieprawidłowy wynik weryfikacji antybotowej, spróbuj jeszcze raz'}
   btn.disabled=true;btn.textContent='Chwila…';
   try{const body={nick,password,action:mode,remember:$('a-rem').checked};
-    if(reg){body.email=email;body.consent=true;body.consentAt=new Date().toISOString();const ref=store.get('mcs_ref',null);if(ref)body.ref=ref}
+    if(reg){body.email=email;body.consent=true;body.consentAt=new Date().toISOString();body.website=$('a-hp').value;body.captchaA=capA;body.captchaB=capB;body.captchaAnswer=+$('a-cap-a').value;const ref=store.get('mcs_ref',null);if(ref)body.ref=ref}
     const r=await api(API.login,body);
     const tok=r.access_token||r.accessToken||r.token||(r.data&&(r.data.access_token||r.data.token))||null;
     if(reg)localStorage.removeItem('mcs_ref');
-    if(reg&&!tok){toast('Konto utworzone. Czeka na aktywację.');authMode('login');return}
-    if(!tok)throw new Error('Serwer nie zwrócił tokenu logowania');
+    if(!tok){if(reg){toast('Konto utworzone, ale zaloguj się ręcznie.');authMode('login');return}throw new Error('Serwer nie zwrócił tokenu logowania')}
     S.token=tok;S.user=r.user||(r.data&&r.data.user)||null;
     if(!S.user||!S.user.nick){try{const m=await api(API.me,null,'GET');S.user=m.user||m}catch(e){}}
     if(!S.token)throw new Error('Nie udało się zalogować, spróbuj ponownie');
     if(!S.user||!S.user.nick)S.user={nick,active:!!r.active,expiresAt:r.expiresAt,isAdmin:!!r.isAdmin};
-    saveSession($('a-rem').checked||reg);closeModal('auth');render()}
-  catch(e){err.textContent=e.message==='Błąd 401'?(reg?'Serwer odrzucił rejestrację (401). To błąd po stronie backendu — sprawdź trasę /api/login dla action=register.':'Nieprawidłowy nick lub hasło (401).'):e.message}finally{btn.disabled=false;btn.textContent=mode==='register'?'Utwórz konto':'Zaloguj się'}}
+    saveSession($('a-rem').checked||reg);closeModal('auth');render();
+    if(reg)toast('Konto utworzone i zalogowano! Wpisz kod aktywacyjny przy usłudze (lub w profilu), aby zacząć korzystać.')}
+  catch(e){if(reg)newCaptcha();err.textContent=e.message==='Błąd 401'?(reg?'Serwer odrzucił rejestrację (401). To błąd po stronie backendu — sprawdź trasę /api/login dla action=register.':'Nieprawidłowy nick lub hasło (401).'):e.message}finally{btn.disabled=false;btn.textContent=mode==='register'?'Utwórz konto':'Zaloguj się'}}
 /* --- zapomniane hasło (frontend; backend: POST /api/forgot {email}) --- */
 function openForgot(){closeModal('auth');$('fg-email').value=$('a-email').value||'';$('fg-msg').textContent='';openModal('forgot');setTimeout(()=>$('fg-email').focus(),150)}
 async function submitForgot(){
@@ -749,7 +798,7 @@ function discordLogin(){
 function discordReturn(){
   const p=new URLSearchParams(location.search),t=p.get('dtoken'),derr=p.get('discord_error');
   if(derr){history.replaceState(null,'',location.pathname+location.hash);
-    const msgs={not_configured:'Logowanie przez Discord nie jest jeszcze skonfigurowane na serwerze.',account_inactive:'Konto Discord utworzone — poczekaj na aktywację przez admina.',token_exchange_failed:'Logowanie przez Discord nie powiodło się, spróbuj ponownie.',oauth_failed:'Logowanie przez Discord nie powiodło się, spróbuj ponownie.'};
+    const msgs={not_configured:'Logowanie przez Discord nie jest jeszcze skonfigurowane na serwerze.',account_inactive:'To konto zostało zawieszone przez administratora.',token_exchange_failed:'Logowanie przez Discord nie powiodło się, spróbuj ponownie.',oauth_failed:'Logowanie przez Discord nie powiodło się, spróbuj ponownie.'};
     toast(msgs[derr]||'Logowanie przez Discord nie powiodło się',1);return}
   if(!t)return;
   history.replaceState(null,'',location.pathname+location.hash);S.token=t;
@@ -908,7 +957,7 @@ function bar(){
   updateNav();
   if(!S.user){PR=null;$('bar-r').innerHTML=DISC+`<span class="pill bg-white/5 text-zinc-400 hidden xl:block">Gość · bez XP</span><button class="btn glow !py-2.5" onclick="openAuth()">Zaloguj się / Zarejestruj</button>`;return}
   const u=S.user;if(!PR||PR._n!==u.nick)loadProf();const L=lv(PR.xp);
-  const st=u.isAdmin?['Admin','bg-violet-500/20 text-violet-300']:isActive()?[u.expiresAt?`Aktywne · ${daysLeft(u.expiresAt)} dni`:'Aktywne','bg-emerald-500/15 text-emerald-300']:['Nieaktywne','bg-amber-500/15 text-amber-300'];
+  const st=u.isAdmin?['Admin','bg-violet-500/20 text-violet-300']:isActive()?[u.expiresAt?`Konto aktywne · ${daysLeft(u.expiresAt)} dni`:'Konto aktywne','bg-emerald-500/15 text-emerald-300']:['Konto zawieszone','bg-amber-500/15 text-amber-300'];
   $('bar-r').innerHTML=`<button onclick="openProfile()" class="flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition">${av(34)}<div class="text-left leading-tight"><div class="text-xs font-semibold hidden sm:block">${nameH()}</div><div class="text-[11px] text-zinc-300">Lv ${L.l} · 🪙 ${PR.coins}</div><div class="h-1 w-16 rounded-full bg-white/10 overflow-hidden mt-1"><div class="bar h-full" style="width:${L.cur/L.need*100}%"></div></div></div></button>`+
    `<span class="hidden xl:block">${rankPill(L.l,u)}</span><span class="pill ${st[1]} hidden lg:block">${st[0]}</span>`+(u.isAdmin?`<button class="btn ghost !py-2 !px-3 text-sm hidden sm:flex" onclick="go('admin')">Admin</button>`:'')+`<button class="btn ghost !py-2 !px-3 text-sm" onclick="logout()">Wyloguj</button>`;
   setTimeout(checkDaily,1200);
@@ -918,15 +967,38 @@ function bar(){
 function burst(){const x=innerWidth/2,y=innerHeight/2;for(let i=0;i<22;i++){const e=document.createElement('span'),a=Math.random()*6.28,d=90+Math.random()*170;e.textContent=['✨','🪙','⭐'][i%3];e.style.cssText=`position:fixed;left:${x}px;top:${y}px;z-index:99;pointer-events:none;font-size:20px;animation:burst .9s ease-out forwards;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px`;document.body.append(e);setTimeout(()=>e.remove(),1000)}}
 function lvlBanner(l){const b=document.createElement('div');b.className='lvlb';b.textContent='⬆ Poziom '+l+'!';document.body.append(b);burst();Snd.levelup();setTimeout(()=>b.remove(),2900)}
 function reward(xp,coins,k,score){const l0=lv(PR.xp).l;PR.xp+=xp;PR.coins+=coins;PR.stats.games++;if(xmasActive())PR.stats.xmas=1;const b=PR.best[k],ok=k==='mem'?(!b||score<b):score>(b||0);if(ok)PR.best[k]=score;saveProf();bar();const l1=lv(PR.xp).l;if(l1>l0)setTimeout(()=>lvlBanner(l1),400);checkAch();return l1>l0?l1:0}
+let lastFinish=null;
 function finish(k,score,xp,coins,label){
   if(!$('m-game').classList.contains('on'))return;
   stopGame();const mult=xmasActive()?XMAS_MULT:1;xp=Math.round(xp*mult);coins=Math.round(coins*mult);
+  lastFinish={k,score,xp,coins,label,mult};
+  renderFinish();
+}
+/* Gość kliknął "Nie, graj dalej jako gość" — zapamiętujemy to NA STAŁE (localStorage),
+   więc przy kolejnych przegranych ta zachęta do logowania już się nie pojawia. */
+function dismissGuestPrompt(){store.set('mcs_guest_noprompt',true);renderFinish(true)}
+function renderFinish(skipPrompt){
+  if(!lastFinish)return;const{k,score,xp,coins,label,mult}=lastFinish;
   let h=`<div class="text-5xl mb-2">${xp>=30?'🏆':'🎉'}</div><div class="font-bold text-lg">${label}</div>`;
   if(mult>1)h+=`<div class="mt-2 flex justify-center"><span class="xmas-pill">❄ event ×${mult}</span></div>`;
-  if(S.user){const up=reward(xp,coins,k,score);h+=`<div class="mt-3 text-xl font-semibold">+${xp} XP · +${coins} 🪙</div>${up?`<div class="text-sm mt-1" style="color:rgb(var(--c))">Nowy poziom: ${up}!</div>`:''}<div class="text-xs text-zinc-500 mt-1">Rekord: ${PR.best[k]}</div>`}
-  else h+=`<p class="mt-3 text-zinc-300 text-sm">Jako gość nie zdobywasz XP. Zalogowany dostałbyś <b>+${xp} XP</b> i <b>+${coins} 🪙</b>.</p><button class="btn glow mt-4" onclick="closeModal('game');openAuth()">Zaloguj się</button>`;
+  const r=$('gm-res');
+  if(S.user){
+    const up=reward(xp,coins,k,score);
+    h+=`<div class="mt-3 text-xl font-semibold">+${xp} XP · +${coins} 🪙</div>${up?`<div class="text-sm mt-1" style="color:rgb(var(--c))">Nowy poziom: ${up}!</div>`:''}<div class="text-xs text-zinc-500 mt-1">Rekord: ${PR.best[k]}</div>`;
+  }else if(!skipPrompt&&!store.get('mcs_guest_noprompt',false)){
+    /* Pierwsza przegrana jako gość — pokazujemy zachętę do zalogowania JEDEN RAZ,
+       z wyborem: zalogować się teraz (i odebrać nagrodę) albo grać dalej jako gość. */
+    h+=`<p class="mt-3 text-zinc-300 text-sm">Grasz jako gość — ten wynik nie zapisuje XP ani monet. Jeśli zalogujesz się teraz, dostaniesz <b>+${xp} XP</b> i <b>+${coins} 🪙</b> za tę grę.</p>
+    <div class="flex flex-col gap-2 justify-center mt-5 max-w-[230px] mx-auto">
+      <button class="btn glow !py-2 text-sm" onclick="closeModal('game');openAuth()">Zaloguj się i odbierz</button>
+      <button class="btn ghost !py-2 text-sm" onclick="dismissGuestPrompt()">Nie, graj dalej jako gość</button>
+    </div>`;
+    r.classList.toggle('res-xmas',mult>1);r.innerHTML=h;r.classList.remove('hidden');r.classList.add('flex');return;
+  }else{
+    h+=`<p class="mt-3 text-zinc-500 text-xs">Grasz jako gość — bez XP i monet.</p>`;
+  }
   h+=`<div class="flex gap-2 justify-center mt-5"><button class="btn !py-2 text-sm" onclick="playGame('${k}')">Zagraj ponownie</button><button class="btn ghost !py-2 text-sm" onclick="closeModal('game')">Zamknij</button></div>`;
-  const r=$('gm-res');r.classList.toggle('res-xmas',mult>1);r.innerHTML=h;r.classList.remove('hidden');r.classList.add('flex');
+  r.classList.toggle('res-xmas',mult>1);r.innerHTML=h;r.classList.remove('hidden');r.classList.add('flex');
 }
 function checkDaily(){
   if(dailyShown||!S.user||!PR||!store.get('mcs_cookie'))return;const t=new Date().toDateString();if(PR.daily.last===t)return;dailyShown=true;
@@ -1007,7 +1079,8 @@ function profShop(L,mult){
     return `<div class="card !rounded-2xl p-3 text-center flex flex-col items-center gap-2 ${on?'!border-white/60':''}"><div class="h-12 flex items-center">${prev}</div><div class="text-xs font-medium">${i.n}</div>
     <button class="btn ${has?'ghost':''} !py-1.5 !px-3 text-xs w-full" ${lock||poor?'disabled':''} onclick="shop('${i.id}')">${has?(on?'Zdejmij':'Załóż'):lock?'Poziom '+i.l:'Kup · '+i.p+' 🪙'}</button></div>`};
   const games=Object.entries(GAMES).map(([k,x])=>`<button class="card !rounded-2xl p-4 flex items-center gap-3 hover:-translate-y-1 hover:border-white/20 transition text-left" onclick="playGame('${k}')"><span class="text-3xl">${x.i}</span><div class="min-w-0"><div class="font-semibold text-sm">${x.n}</div><div class="text-xs text-zinc-400 truncate">${x.d}</div></div></button>`).join('');
-  return `<div class="flex items-center gap-2 flex-wrap mb-3"><h3 class="text-sm font-semibold text-zinc-300">Gry</h3>${mult>1?'<span class="xmas-pill">❄ ×2 monet i XP do 10 stycznia</span>':''}</div>
+  return `<div class="card !rounded-2xl p-4 mb-5 flex flex-wrap items-center gap-2"><span class="text-sm text-zinc-300">🔑 Masz kod aktywacyjny?</span><input id="pf-code" class="inp !py-2 !w-36 !text-sm" placeholder="Kod" onkeydown="if(event.key==='Enter')redeemGeneric()"><button class="btn !py-2 text-sm" onclick="redeemGeneric()">Aktywuj</button></div>
+    <div class="flex items-center gap-2 flex-wrap mb-3"><h3 class="text-sm font-semibold text-zinc-300">Gry</h3>${mult>1?'<span class="xmas-pill">❄ ×2 monet i XP do 10 stycznia</span>':''}</div>
     <div class="grid sm:grid-cols-3 gap-3 mb-6">${games}</div>
     <div class="flex gap-2 flex-wrap mb-4">${[['all','Wszystko'],...Object.entries(TY)].map(([k,n])=>`<button class="chip !px-3 ${pfF===k?'sel':''}" onclick="pfF='${k}';drawProfile()">${n}</button>`).join('')}</div>
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${list.map(card).join('')}</div>`;

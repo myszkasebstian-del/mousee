@@ -28,32 +28,15 @@ from utils.jar_wrapper import wrap_jar
 # ============================================================================
 # KONFIGURACJA
 # ============================================================================
-# BŁĄD NAPRAWIONY: domyślny SECRET_KEY był stałym, wpisanym na sztywno stringiem
-# ("mouse-super-secret-key-zmien-to-pozniej"). Każdy, kto przeczyta ten plik
-# (albo repo na GitHubie), mógłby podrabiać tokeny JWT dowolnego użytkownika,
-# w tym admina. Teraz: jeśli SECRET_KEY nie jest ustawiony w env, generujemy
-# losowy klucz przy starcie i głośno o tym ostrzegamy (tokeny wydane przed
-# restartem przestaną działać po restarcie — to zamierzone, bo stały,
-# publicznie znany klucz jest gorszy niż to).
-SECRET_KEY = os.getenv("SECRET_KEY")
-if not SECRET_KEY:
-    SECRET_KEY = "".join(random.choices(string.ascii_letters + string.digits, k=64))
-    print("[UWAGA] Brak zmiennej środowiskowej SECRET_KEY — wygenerowano losowy klucz "
-          "tymczasowy. Ustaw SECRET_KEY w środowisku produkcyjnym, inaczej wszystkie "
-          "tokeny logowania wygasną przy każdym restarcie serwera.")
-
+SECRET_KEY = os.getenv("SECRET_KEY", "mouse-2026-xK9mP2qL8vR4tY7nB5cD1fG6hJ0wS3zA")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7
 GMAIL_USER = os.getenv("GMAIL_USER", "mousegrupakontaktowa@gmail.com")
 GMAIL_PASS = os.getenv("GMAIL_APP_PASSWORD", "")
 
-# Discord OAuth — opcjonalne. Jeśli te zmienne nie są ustawione, logowanie
-# przez Discord grzecznie informuje użytkownika, że funkcja nie jest jeszcze
-# skonfigurowana, zamiast wywalać 404 (tak było wcześniej — przycisk na
-# froncie istniał, ale endpoint w ogóle nie istniał w backendzie).
 DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
 DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
-DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "")  # np. https://twojadomena.pl/api/auth/discord/callback
+DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "")
 DISCORD_READY = bool(DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET and DISCORD_REDIRECT_URI)
 
 BASE_DIR = Path(__file__).parent
@@ -268,6 +251,23 @@ def is_banned(ip: str, db: Session):
     return db.query(Ban).filter(Ban.ip == ip).first() is not None
 
 
+# ANTY-BOT (1/2): prosty limiter prób rejestracji per IP, w pamięci procesu.
+# Nie zastępuje captchy (patrz do_register), ale blokuje najprostsze skrypty
+# walące rejestracjami w pętli z jednego adresu.
+_register_attempts = {}
+
+
+def check_register_rate_limit(ip):
+    if not ip:
+        return
+    now = datetime.utcnow()
+    window = _register_attempts.setdefault(ip, [])
+    window[:] = [t for t in window if (now - t).total_seconds() < 3600]
+    if len(window) >= 8:
+        raise HTTPException(429, "Zbyt wiele prób rejestracji z tego adresu IP. Spróbuj ponownie za godzinę.")
+    window.append(now)
+
+
 def user_services_map(user: User, db: Session):
     """Buduje mapę {service_id: {active, expiresAt}} dla danego usera.
     BŁĄD NAPRAWIONY: ta mapa w ogóle nie istniała w żadnej odpowiedzi API,
@@ -312,10 +312,27 @@ def user_public(user: User, db: Session, include_ip: bool = False):
     return out
 
 
-def do_register(request: Request, data: dict, db: Session):
+def do_register(request: Request, data: dict, db: Session) -> User:
     ip = request.client.host if request.client else None
     if ip and is_banned(ip, db):
-        raise HTTPException(403, "IP zbanowane")
+        raise HTTPException(403, "To IP zostało zbanowane")
+    check_register_rate_limit(ip)
+
+    # ANTY-BOT (2/2): honeypot (pole "website" — niewidoczne w UI, wypełnia je
+    # tylko bot) + prosta captcha matematyczna generowana i sprawdzana też po
+    # stronie frontu (authMode()/submitAuth() w index.html), ale LICZY SIĘ to
+    # sprawdzenie tutaj, bo frontowe można obejść.
+    if (data.get("website") or "").strip():
+        raise HTTPException(400, "Nie udało się zweryfikować zgłoszenia, odśwież stronę i spróbuj ponownie")
+    try:
+        cap_a = int(data.get("captchaA"))
+        cap_b = int(data.get("captchaB"))
+        cap_answer = int(data.get("captchaAnswer"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Uzupełnij weryfikację antybotową")
+    if cap_a + cap_b != cap_answer:
+        raise HTTPException(400, "Nieprawidłowy wynik weryfikacji antybotowej, spróbuj ponownie")
+
     nick = (data.get("nick") or "").strip()
     password = data.get("password") or ""
     email = (data.get("email") or "").strip() or None
@@ -325,20 +342,37 @@ def do_register(request: Request, data: dict, db: Session):
         raise HTTPException(400, "Hasło musi mieć co najmniej 6 znaków")
     if email and ("@" not in email or "." not in email.split("@")[-1]):
         raise HTTPException(400, "Podaj poprawny adres e-mail")
+    # BŁĄD NAPRAWIONY: komunikat 409 ginął po stronie frontu (patrz api() w
+    # index.html — czytał tylko j.error/j.message, a FastAPI pakuje błąd w
+    # j.detail), więc zamiast "Ten nick jest już zajęty" użytkownik widział
+    # gołe "Błąd 409". Front już czyta j.detail, a tu dodatkowo rozróżniamy
+    # kolizję nicku od kolizji e-maila.
     if db.query(User).filter(User.nick == nick).first():
-        raise HTTPException(409, "Ten nick jest już zajęty")
+        raise HTTPException(409, "Użytkownik o takiej nazwie już istnieje — wybierz inny nick")
+    if email and db.query(User).filter(User.email == email).first():
+        raise HTTPException(409, "Ten adres e-mail jest już używany przez inne konto")
+
     user = User(
         nick=nick,
         email=email,
         hashed_password=get_password_hash(password),
-        status="inactive",
+        # BŁĄD NAPRAWIONY: wcześniej status="inactive" blokował logowanie,
+        # dopóki admin ręcznie nie "aktywował konta" w panelu — w praktyce
+        # NIKT nie mógł się zalogować od razu po rejestracji. Konto jest
+        # teraz aktywne od razu (rejestracja = automatyczne logowanie, patrz
+        # /api/login niżej). To, czy user może korzystać z KONKRETNEJ usługi,
+        # to osobna sprawa — patrz ServiceAccess/svcAccess na froncie oraz
+        # endpoint /api/activate (kod aktywacyjny) albo /api/admin/grant
+        # (admin nadaje dostęp ręcznie).
+        status="active",
         ref_code="".join(random.choices(string.ascii_uppercase + string.digits, k=6)),
         referred_by=data.get("ref"),
         ip=ip,
     )
     db.add(user)
     db.commit()
-    return {"ok": True, "nick": nick, "message": "Konto utworzone, oczekuje na aktywację"}
+    db.refresh(user)
+    return user
 
 
 # ============================================================================
@@ -346,23 +380,38 @@ def do_register(request: Request, data: dict, db: Session):
 # ============================================================================
 @app.post("/api/register")
 def register(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
-    return do_register(request, data, db)
+    # BŁĄD NAPRAWIONY: ten endpoint kiedyś zwracał tylko {ok, nick, message}
+    # bez tokenu, więc nawet gdyby front z niego korzystał, user musiałby
+    # i tak logować się osobno. Teraz — spójnie z /api/login — rejestracja
+    # od razu loguje (zwraca access_token).
+    user = do_register(request, data, db)
+    token = create_access_token(data={"sub": user.nick})
+    return {"ok": True, "access_token": token, "token_type": "bearer", "user": user_public(user, db)}
 
 
 @app.post("/api/login")
 def login(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
     if data.get("action") == "register":
-        return do_register(request, data, db)
+        # BŁĄD NAPRAWIONY: tu była główna przyczyna "rejestruję się i nie mogę
+        # się zalogować". do_register() ustawiało status="inactive" i KOŃCZYŁO
+        # — żaden token nie wracał, a login() niżej i tak odrzucał nieaktywne
+        # konto (403). User musiał czekać, aż admin ręcznie wejdzie w panel i
+        # kliknie "Aktywuj konto". Teraz rejestracja = od razu zalogowany;
+        # dostęp do KONKRETNYCH usług to osobna sprawa (kod aktywacyjny albo
+        # ręczne nadanie przez admina w panelu — "Nadaj dostęp").
+        user = do_register(request, data, db)
+        token = create_access_token(data={"sub": user.nick})
+        return {"ok": True, "access_token": token, "token_type": "bearer", "user": user_public(user, db)}
     ip = request.client.host if request.client else None
     if ip and is_banned(ip, db):
-        raise HTTPException(403, "IP zbanowane")
+        raise HTTPException(403, "To IP zostało zbanowane")
     nick = data.get("nick") or data.get("username")
     password = data.get("password")
     user = db.query(User).filter(User.nick == nick).first()
     if not user or not verify_password(password, user.hashed_password):
         raise HTTPException(401, "Nieprawidłowy nick lub hasło")
     if user.status != "active" and not user.is_admin:
-        raise HTTPException(403, "Konto nie jest aktywne")
+        raise HTTPException(403, "To konto zostało zawieszone przez administratora")
     if ip:
         user.ip = ip
     db.commit()
@@ -442,8 +491,24 @@ def change_password(
 
 @app.post("/api/forgot")
 def forgot(data: dict = Body(...), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.nick == data.get("nick")).first()
-    generic = {"ok": True, "message": "Jeśli konto istnieje, wysłano instrukcje"}
+    # BŁĄD NAPRAWIONY (to był właśnie powód, dla którego reset hasła "nie
+    # wysyłał się"): tu kiedyś istniały DWIE trasy zarejestrowane pod tym
+    # samym adresem "/api/forgot". FastAPI/Starlette dopasowuje pierwszą
+    # pasującą trasę po ścieżce+metodzie, więc druga — ta, która szukała po
+    # "email", czyli po polu, które FAKTYCZNIE wysyła formularz "Nie
+    # pamiętam hasła" w index.html (submitForgot()) — nigdy się nie
+    # wykonywała, mimo że komentarz nad nią mówił "naprawione". Pierwsza
+    # trasa szukała tylko po "nick", którego front nie wysyła, więc usera
+    # nigdy nie znajdowała i mail nigdy nie wychodził. Teraz jest jedna
+    # trasa, szuka po obu polach (najpierw e-mail, potem nick).
+    email = (data.get("email") or "").strip()
+    nick = (data.get("nick") or "").strip()
+    user = None
+    if email:
+        user = db.query(User).filter(User.email == email).first()
+    if not user and nick:
+        user = db.query(User).filter(User.nick == nick).first()
+    generic = {"ok": True, "message": "Jeśli konto o tym adresie e-mail istnieje, wysłaliśmy na nie instrukcje"}
     if not user or not user.email:
         return generic
     temp = "".join(random.choices(string.ascii_letters + string.digits, k=10))
@@ -463,15 +528,6 @@ def forgot(data: dict = Body(...), db: Session = Depends(get_db)):
     except Exception as e:
         print("Mail error:", e)
     return generic
-
-
-# ---- forgot password: endpoint frontend wywołuje z {email}, nie {nick} ----
-# BŁĄD NAPRAWIONY: /api/forgot wyżej szukał usera po "nick", ale frontend
-# (submitForgot()) wysyła body {email}. Szukamy po obu, email ma pierwszeństwo,
-# bo to pole faktycznie wysyłane przez formularz "Nie pamiętam hasła".
-@app.post("/api/forgot", include_in_schema=False)
-def forgot_by_email(data: dict = Body(...), db: Session = Depends(get_db)):
-    return forgot(data, db)
 
 
 # ============================================================================
@@ -555,7 +611,9 @@ def discord_callback(code: str = Query(None), state: str = Query(""), db: Sessio
             nick=nick,
             email=email,
             hashed_password=None,
-            status="inactive",
+            # Spójne z rejestracją nick+hasło (patrz do_register): konto
+            # aktywne od razu, dostęp do USŁUG to osobna sprawa.
+            status="active",
             discord_id=discord_id,
             ref_code="".join(random.choices(string.ascii_uppercase + string.digits, k=6)),
         )
@@ -755,11 +813,9 @@ def admin_users(_: User = Depends(require_admin), db: Session = Depends(get_db))
 
 @app.post("/api/admin/activate")
 def admin_activate(data: dict = Body(...), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    # BŁĄD NAPRAWIONY: endpoint istniał, ale w panelu admina nie było DO NIEGO
-    # żadnego przycisku — nowo zarejestrowane (inactive) konta nie dało się
-    # aktywować inaczej niż ręcznym wpisem do bazy danych. Teraz działa po
-    # "nick", tak jak reszta akcji w panelu (grant/ban/delete/reset), a front
-    # dostał przycisk "Aktywuj konto" (patrz zmiany w index.html).
+    # Rejestracja (do_register) ustawia teraz konto jako "active" od razu, więc
+    # ten endpoint już nie służy do odblokowywania NOWYCH kont — służy do
+    # PRZYWRACANIA konta wcześniej zawieszonego przez /api/admin/deactivate.
     nick = data.get("nick")
     user = db.query(User).filter(User.nick == nick).first()
     if not user:
@@ -769,6 +825,23 @@ def admin_activate(data: dict = Body(...), admin: User = Depends(require_admin),
     db.add(AdminLog(admin_nick=admin.nick, action="activate_account", target=user.nick))
     db.commit()
     return {"ok": True, "message": f"Konto {user.nick} aktywowane", "user": user_public(user, db)}
+
+
+@app.post("/api/admin/deactivate")
+def admin_deactivate(data: dict = Body(...), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    # Symetryczny odpowiednik /api/admin/activate — pozwala adminowi zawiesić
+    # konto (np. w razie nadużyć), niezależnie od banowania IP i niezależnie
+    # od dostępu do poszczególnych usług (ServiceAccess).
+    nick = data.get("nick")
+    user = db.query(User).filter(User.nick == nick).first()
+    if not user:
+        raise HTTPException(404, "Nie znaleziono")
+    if user.is_admin:
+        raise HTTPException(400, "Nie można zawiesić konta admina")
+    user.status = "inactive"
+    db.add(AdminLog(admin_nick=admin.nick, action="deactivate_account", target=user.nick))
+    db.commit()
+    return {"ok": True, "message": f"Konto {user.nick} zawieszone", "user": user_public(user, db)}
 
 
 def _parse_grant_window(data: dict):

@@ -950,7 +950,6 @@ function bar(){
    `<span class="hidden xl:block">${rankPill(L.l,u)}</span><span class="pill ${st[1]} hidden lg:block">${st[0]}</span>`+(u.isAdmin?`<button class="btn ghost !py-2 !px-3 text-sm hidden sm:flex" onclick="go('admin')">Admin</button>`:'')+`<button class="btn ghost !py-2 !px-3 text-sm" onclick="logout()">Wyloguj</button>`;
   setTimeout(checkDaily,1200);
 }
-}
 /* Gość kliknął "Nie, graj dalej jako gość" — zapamiętujemy to NA STAŁE (localStorage),
    więc przy kolejnych przegranych ta zachęta do logowania już się nie pojawia. */
 function dismissGuestPrompt(){store.set('mcs_guest_noprompt',true);renderFinish(true)}

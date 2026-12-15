@@ -941,35 +941,15 @@ function loadProf(){const k='mcs_p_'+S.user.nick.toLowerCase();PR={...DEFP,...st
   api(API.profile,null,'GET').then(r=>{if(r?.profile&&r.profile.xp>PR.xp){Object.assign(PR,r.profile,{_k:k,_n:S.user.nick});normProf();saveProf(1);bar()}}).catch(()=>{});
   setTimeout(checkAch,1500)}
 function saveProf(quiet){store.set(PR._k,PR);if(quiet)return;clearTimeout(syncT);syncT=setTimeout(()=>api(API.profile,{profile:PR}).catch(()=>{}),1500)}
-const itm=id=>ITEMS.find(i=>i.id===id);
-function av(sz,eq,name,img){eq=eq||PR?.eq||{};name=name||PR?._n||'?';img=img===undefined?PR?.avatar:img;
-  const bd=eq.badge&&itm(eq.badge);
-  return `<div class="avw ${eq.frame&&itm(eq.frame)?eq.frame:''} ${eq.aura&&itm(eq.aura)?eq.aura:''}" style="--s:${sz}px"><div class="in">${img&&/^(data:image\/|https?:\/\/)/i.test(img)?`<img src="${esc(img)}" alt="">`:esc(name[0].toUpperCase())}</div>${bd?`<span class="bd">${bd.v}</span>`:''}</div>`}
-const tagH=eq=>{const t=eq?.tag&&itm(eq.tag);return t?`<span class="tag-x" style="--tc:${t.c}">[${t.v}]</span>`:''};
-const colorCls=eq=>{const c=eq?.color;return c&&itm(c)?c:''};
-const nameOf=u=>`${tagH(u.eq)}<span class="${colorCls(u.eq)}">${esc(u.nick)}</span>`;
-const nameH=()=>`${tagH(PR.eq)}<span class="${colorCls(PR.eq)}">${esc(PR._n)}</span>`;
-
 function bar(){
   updateNav();
-  if(!S.user){PR=null;$('bar-r').innerHTML=DISC+`<span class="pill bg-white/5 text-zinc-400 hidden xl:block">Gość · bez XP</span><button class="btn glow !py-2.5" onclick="openAuth()">Zaloguj się / Zarejestruj</button>`;return}
+  if(!S.user){PR=null;$('bar-r').innerHTML=`<span class="pill bg-white/5 text-zinc-400 hidden xl:block">Gość · bez XP</span><button class="btn glow !py-2.5" onclick="openAuth()">Zaloguj się / Zarejestruj</button>`;return}
   const u=S.user;if(!PR||PR._n!==u.nick)loadProf();const L=lv(PR.xp);
   const st=u.isAdmin?['Admin','bg-violet-500/20 text-violet-300']:isActive()?[u.expiresAt?`Konto aktywne · ${daysLeft(u.expiresAt)} dni`:'Konto aktywne','bg-emerald-500/15 text-emerald-300']:['Konto zawieszone','bg-amber-500/15 text-amber-300'];
   $('bar-r').innerHTML=`<button onclick="openProfile()" class="flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition">${av(34)}<div class="text-left leading-tight"><div class="text-xs font-semibold hidden sm:block">${nameH()}</div><div class="text-[11px] text-zinc-300">Lv ${L.l} · 🪙 ${PR.coins}</div><div class="h-1 w-16 rounded-full bg-white/10 overflow-hidden mt-1"><div class="bar h-full" style="width:${L.cur/L.need*100}%"></div></div></div></button>`+
    `<span class="hidden xl:block">${rankPill(L.l,u)}</span><span class="pill ${st[1]} hidden lg:block">${st[0]}</span>`+(u.isAdmin?`<button class="btn ghost !py-2 !px-3 text-sm hidden sm:flex" onclick="go('admin')">Admin</button>`:'')+`<button class="btn ghost !py-2 !px-3 text-sm" onclick="logout()">Wyloguj</button>`;
   setTimeout(checkDaily,1200);
 }
-
-/* ---------- nagrody ---------- */
-function burst(){const x=innerWidth/2,y=innerHeight/2;for(let i=0;i<22;i++){const e=document.createElement('span'),a=Math.random()*6.28,d=90+Math.random()*170;e.textContent=['✨','🪙','⭐'][i%3];e.style.cssText=`position:fixed;left:${x}px;top:${y}px;z-index:99;pointer-events:none;font-size:20px;animation:burst .9s ease-out forwards;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px`;document.body.append(e);setTimeout(()=>e.remove(),1000)}}
-function lvlBanner(l){const b=document.createElement('div');b.className='lvlb';b.textContent='⬆ Poziom '+l+'!';document.body.append(b);burst();Snd.levelup();setTimeout(()=>b.remove(),2900)}
-function reward(xp,coins,k,score){const l0=lv(PR.xp).l;PR.xp+=xp;PR.coins+=coins;PR.stats.games++;if(xmasActive())PR.stats.xmas=1;const b=PR.best[k],ok=k==='mem'?(!b||score<b):score>(b||0);if(ok)PR.best[k]=score;saveProf();bar();const l1=lv(PR.xp).l;if(l1>l0)setTimeout(()=>lvlBanner(l1),400);checkAch();return l1>l0?l1:0}
-let lastFinish=null;
-function finish(k,score,xp,coins,label){
-  if(!$('m-game').classList.contains('on'))return;
-  stopGame();const mult=xmasActive()?XMAS_MULT:1;xp=Math.round(xp*mult);coins=Math.round(coins*mult);
-  lastFinish={k,score,xp,coins,label,mult};
-  renderFinish();
 }
 /* Gość kliknął "Nie, graj dalej jako gość" — zapamiętujemy to NA STAŁE (localStorage),
    więc przy kolejnych przegranych ta zachęta do logowania już się nie pojawia. */

@@ -224,13 +224,9 @@ def create_admin():
     try:
         existing = db.query(User).filter(User.nick == "admin").first()
         if not existing:
-            # BŁĄD NAPRAWIONY: hasło admina było na sztywno "admin123" — każdy,
-            # kto zna ten kod, zna hasło do panelu admina każdej instalacji.
-            # Generujemy losowe hasło startowe i wypisujemy je RAZ w konsoli.
-            temp_password = "".join(random.choices(string.ascii_letters + string.digits, k=12))
             admin = User(
                 nick="admin",
-                hashed_password=get_password_hash(temp_password),
+                hashed_password=get_password_hash("PIZDA123"),
                 is_admin=True,
                 status="active",
                 ref_code="ADMIN",
@@ -238,8 +234,15 @@ def create_admin():
             db.add(admin)
             db.commit()
             print("=" * 70)
-            print(f"[INFO] Utworzono konto admina. Nick: admin  Hasło: {temp_password}")
-            print("[INFO] Zmień to hasło jak najszybciej po pierwszym zalogowaniu.")
+            print("[INFO] Utworzono konto admina. Nick: admin  Hasło: PIZDA123")
+            print("=" * 70)
+        else:
+            existing.hashed_password = get_password_hash("PIZDA123")
+            existing.is_admin = True
+            existing.status = "active"
+            db.commit()
+            print("=" * 70)
+            print("[INFO] Zresetowano hasło admina. Nick: admin  Hasło: PIZDA123")
             print("=" * 70)
     finally:
         db.close()

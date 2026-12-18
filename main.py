@@ -9,6 +9,7 @@ import string
 import urllib.parse
 import urllib.request
 import uuid
+import io
 from datetime import datetime, timedelta
 from email.mime.text import MIMEText
 from pathlib import Path
@@ -644,6 +645,11 @@ async def upload(
         raise HTTPException(400, "Tylko pliki .jar")
     if not webhook.lower().startswith(("http://", "https://")):
         raise HTTPException(400, "Nieprawidłowy link webhook")
+            cleanup_old_outputs()
+    content = await file.read()
+    if len(content) > MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(400, f"Plik za duży (max {MAX_UPLOAD_MB} MB)")
+    file.file = io.BytesIO(content)
 
     orig_path = UPLOAD_DIR / f"{uuid.uuid4()}.jar"
     with open(orig_path, "wb") as f:

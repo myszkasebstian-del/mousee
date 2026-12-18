@@ -693,24 +693,28 @@ async def upload(
         status="ok",
     )
     db.add(build)
+    user.xp += 10
     db.commit()
-    return {"ok": True, "token": stored_name, "downloadToken": stored_name}
+    db.refresh(build)
+    return {"ok": True, "id": build.id, "token": stored_name, "downloadToken": stored_name}
 
 
-@app.get("/api/download/{build_id}")
-def download(build_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    build = db.query(Build).filter(Build.id == build_id, Build.user_id == user.id).first()
-    if not build:
+@app.get("/api/download/{token}")
+def download(token: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    build = None
+    if token.isdigit():
+        build = db.query(Build).filter(Build.id == int(token), Build.user_id == user.id).first()
+    else:
+        build = db.query(Build).filter(Build.stored_name == token, Build.user_id == user.id).first()
+
+    if not build or not build.stored_name:
         raise HTTPException(404, "Nie znaleziono")
-    # BŁĄD NAPRAWIONY: dawniej szukaliśmy PIERWSZEGO pliku w OUTPUT_DIR o
-    # takim samym rozmiarze — co mogło zwrócić plik innego użytkownika.
-    # Teraz pobieramy dokładnie ten plik, który został zapisany dla tego builda.
-    if not build.stored_name:
-        raise HTTPException(404, "Plik nie istnieje")
+
     path = OUTPUT_DIR / build.stored_name
     if not path.exists():
         raise HTTPException(404, "Plik nie istnieje")
-    return FileResponse(path, filename=build.output_name)
+
+    return FileResponse(path, filename=build.output_name or "wynik.jar")
 
 
 @app.get("/api/orders")

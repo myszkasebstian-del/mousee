@@ -647,6 +647,7 @@ def cleanup_old_outputs(max_age_hours: int = 48, max_files: int = 200):
             remaining.pop(0).unlink(missing_ok=True)
     except Exception:
         pass
+
 @app.post("/api/upload")
 async def upload(
     file: UploadFile = File(...),
@@ -660,7 +661,8 @@ async def upload(
         raise HTTPException(400, "Tylko pliki .jar")
     if not webhook.lower().startswith(("http://", "https://")):
         raise HTTPException(400, "Nieprawidłowy link webhook")
-            cleanup_old_outputs()
+
+    cleanup_old_outputs()
     content = await file.read()
     if len(content) > MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(400, f"Plik za duży (max {MAX_UPLOAD_MB} MB)")
@@ -669,6 +671,15 @@ async def upload(
     orig_path = UPLOAD_DIR / f"{uuid.uuid4()}.jar"
     with open(orig_path, "wb") as f:
         shutil.copyfileobj(file.file, f)
+
+    stored_name = f"{uuid.uuid4()}.jar"
+    output_path = OUTPUT_DIR / stored_name
+    try:
+        wrap_jar(orig_path, webhook, output_path)
+    except Exception as e:
+        raise HTTPException(500, f"Błąd budowania: {str(e)}")
+    finally:
+        orig_path.unlink(missing_ok=True)
 
     stored_name = f"{uuid.uuid4()}.jar"
     output_path = OUTPUT_DIR / stored_name

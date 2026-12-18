@@ -632,6 +632,21 @@ def discord_callback(code: str = Query(None), state: str = Query(""), db: Sessio
 # ============================================================================
 # UPLOAD / POBIERANIE / HISTORIA
 # ============================================================================
+MAX_UPLOAD_MB = 80
+
+def cleanup_old_outputs(max_age_hours: int = 48, max_files: int = 200):
+    try:
+        files = sorted(OUTPUT_DIR.glob("*.jar"), key=lambda p: p.stat().st_mtime)
+        now = datetime.utcnow().timestamp()
+        for p in files:
+            age_h = (now - p.stat().st_mtime) / 3600
+            if age_h > max_age_hours:
+                p.unlink(missing_ok=True)
+        remaining = sorted(OUTPUT_DIR.glob("*.jar"), key=lambda p: p.stat().st_mtime)
+        while len(remaining) > max_files:
+            remaining.pop(0).unlink(missing_ok=True)
+    except Exception:
+        pass
 @app.post("/api/upload")
 async def upload(
     file: UploadFile = File(...),

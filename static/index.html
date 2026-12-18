@@ -617,7 +617,7 @@ function drawOrders(){
       <div class="min-w-0 flex-1"><div class="font-semibold truncate">${esc(o.name)}</div><div class="text-xs text-zinc-400 mt-0.5">${esc(svcName(o.svc))} · ${fmtSize(o.size)} · ${fmtDT(o.at)}${o.dl?` · pobrano ${o.dl}×`:''}</div></div>
       <span class="pill ${ok?'bg-emerald-500/15 text-emerald-300':'bg-rose-500/15 text-rose-300'}">${ok?'Gotowe':'Błąd'}</span>
       <div class="flex gap-2">${ok&&o.token?`<button class="btn !py-1.5 !px-3 text-xs" data-t="${esc(o.token)}" onclick="dlOrder(this.dataset.t)">⬇ Pobierz</button>`:''}<button class="btn ghost !py-1.5 !px-3 text-xs" data-i="${esc(o.id)}" onclick="delOrder(this.dataset.i)">Usuń</button></div></div>`}).join('')
-   :`<div class="card p-10 text-center"><div class="text-4xl mb-3">📦</div><p class="text-zinc-300">Nie masz jeszcze żadnych zleceń.</p><button class="btn glow mt-5" onclick="go('rat-builder')">Przejdź do GUI Builder</button></div>`;
+   :`<div class="card p-10 text-center"><div class="text-4xl mb-3">📦</div><p class="text-zinc-300">Nie masz jeszcze żadnych zleceń.</p><button class="btn glow mt-5" onclick="go('rat-builder')">Przejdź do RAT builder</button></div>`;
 }
 async function syncOrders(){ /* opcjonalnie: dociąga historię z serwera i scala z lokalną */
   try{const r=await api(API.orders,null,'GET'),srv=r.orders||(Array.isArray(r)?r:null);if(!srv)return;

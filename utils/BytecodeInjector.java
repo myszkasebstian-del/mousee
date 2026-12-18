@@ -1,3 +1,4 @@
+// language: java, file: utils/BytecodeInjector.java, runtime: OpenJDK 17, target: Fabric/Quilt mod injector
 import org.objectweb.asm.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,10 +27,11 @@ public class BytecodeInjector {
                 MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
                 if (injected) return mv;
 
-                boolean isCandidate = descriptor.equals("()V") && !name.equals("<init>") && !name.equals("<clinit>");
+                boolean isConstructor = name.equals("<init>") || name.equals("<clinit>");
                 boolean preferred = preferredMethod != null && name.equals(preferredMethod);
+                boolean isCandidate = !isConstructor && (preferred || preferredMethod == null);
 
-                if (isCandidate && (preferred || preferredMethod == null)) {
+                if (isCandidate) {
                     injected = true;
                     return new MethodVisitor(Opcodes.ASM9, mv) {
                         @Override

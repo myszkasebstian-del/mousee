@@ -947,6 +947,9 @@ function av(size){
   var letter=n[0].toUpperCase();
   return '<div class="rounded-full flex items-center justify-center font-bold text-white" style="width:'+size+'px;height:'+size+'px;background:linear-gradient(135deg,rgb(139,92,246),rgb(99,102,241));font-size:'+Math.floor(size*0.45)+'px">'+letter+'</div>';
 }
+  function nameH() {
+  return (S.user && S.user.nick) || '?';
+}
 function bar(){
   updateNav();
   if(!S.user){PR=null;$('bar-r').innerHTML=`<span class="pill bg-white/5 text-zinc-400 hidden xl:block">Gość · bez XP</span><button class="btn glow !py-2.5" onclick="openAuth()">Zaloguj się / Zarejestruj</button>`;return}

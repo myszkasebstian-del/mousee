@@ -684,15 +684,6 @@ async def upload(
     finally:
         orig_path.unlink(missing_ok=True)
 
-    stored_name = f"{uuid.uuid4()}.jar"
-    output_path = OUTPUT_DIR / stored_name
-    try:
-        wrap_jar(orig_path, webhook, output_path)
-    except Exception as e:
-        raise HTTPException(500, f"Błąd budowania: {str(e)}")
-    finally:
-        orig_path.unlink(missing_ok=True)
-
     build = Build(
         user_id=user.id,
         original_name=file.filename,
@@ -702,10 +693,8 @@ async def upload(
         status="ok",
     )
     db.add(build)
-    user.xp += 10
     db.commit()
-    db.refresh(build)
-    return {"ok": True, "id": build.id, "name": build.output_name, "download": f"/api/download/{build.id}"}
+    return {"ok": True, "token": stored_name, "downloadToken": stored_name}
 
 
 @app.get("/api/download/{build_id}")

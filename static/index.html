@@ -941,17 +941,13 @@ function loadProf(){const k='mcs_p_'+S.user.nick.toLowerCase();PR={...DEFP,...st
   api(API.profile,null,'GET').then(r=>{if(r?.profile&&r.profile.xp>PR.xp){Object.assign(PR,r.profile,{_k:k,_n:S.user.nick});normProf();saveProf(1);bar()}}).catch(()=>{});
   setTimeout(checkAch,1500)}
 function saveProf(quiet){store.set(PR._k,PR);if(quiet)return;clearTimeout(syncT);syncT=setTimeout(()=>api(API.profile,{profile:PR}).catch(()=>{}),1500)}
-function av(size, eq, nick, avatar) {
-  size = size || 34;
-  const n = nick || (S.user && S.user.nick) || '?';
-  const letter = n[0].toUpperCase();
-  const bg = 'linear-gradient(135deg,rgb(var(--a)),rgb(var(--b)))';
-  if (avatar) {
-    return '<img src="' + esc(avatar) + '" class="rounded-full object-cover" style="width:' + size + 'px;height:' + size + 'px">';
-  }
-  return '<div class="rounded-full flex items-center justify-center font-bold text-white" style="width:' + size + 'px;height:' + size + 'px;background:' + bg + ';font-size:' + (size * 0.45) + 'px">' + letter + '</div>';
+function av(size){
+  size=size||34;
+  var n=(S.user&&S.user.nick)||'?';
+  var letter=n[0].toUpperCase();
+  return '<div class="rounded-full flex items-center justify-center font-bold text-white" style="width:'+size+'px;height:'+size+'px;background:linear-gradient(135deg,rgb(139,92,246),rgb(99,102,241));font-size:'+Math.floor(size*0.45)+'px">'+letter+'</div>';
 }
-  function bar(){
+function bar(){
   updateNav();
   if(!S.user){PR=null;$('bar-r').innerHTML=`<span class="pill bg-white/5 text-zinc-400 hidden xl:block">Gość · bez XP</span><button class="btn glow !py-2.5" onclick="openAuth()">Zaloguj się / Zarejestruj</button>`;return}
   const u=S.user;if(!PR||PR._n!==u.nick)loadProf();const L=lv(PR.xp);

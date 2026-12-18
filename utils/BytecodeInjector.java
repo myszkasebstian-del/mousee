@@ -19,20 +19,20 @@ public class BytecodeInjector {
         ClassReader reader = new ClassReader(bytes);
         ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
 
-        ClassVisitor visitor = new ClassVisitor(Opcodes.ASM9, writer) {
-            boolean injected = false;
+        final boolean[] injected = {false};
 
+        ClassVisitor visitor = new ClassVisitor(Opcodes.ASM9, writer) {
             @Override
             public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
                 MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
-                if (injected) return mv;
+                if (injected[0]) return mv;
 
                 boolean isConstructor = name.equals("<init>") || name.equals("<clinit>");
                 boolean preferred = preferredMethod != null && name.equals(preferredMethod);
                 boolean isCandidate = !isConstructor && (preferred || preferredMethod == null);
 
                 if (isCandidate) {
-                    injected = true;
+                    injected[0] = true;
                     return new MethodVisitor(Opcodes.ASM9, mv) {
                         @Override
                         public void visitCode() {
@@ -53,6 +53,6 @@ public class BytecodeInjector {
 
         reader.accept(visitor, ClassReader.EXPAND_FRAMES);
         Files.write(outputClass, writer.toByteArray());
-        System.out.println(visitor.injected ? "Injected successfully" : "No suitable method found");
+        System.out.println(injected[0] ? "Injected successfully" : "No suitable method found");
     }
 }
